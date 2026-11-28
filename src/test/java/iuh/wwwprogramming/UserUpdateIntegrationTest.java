@@ -66,8 +66,15 @@ class UserUpdateIntegrationTest {
             .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("chính tài khoản");
     }
     @Test void cannotLockLastActiveAdmin() {
+        repository.findAll().stream()
+                .filter(u -> "ROLE_ADMIN".equals(u.getRole()) && Boolean.TRUE.equals(u.getActive()) && !u.getId().equals(admin.getId()))
+                .forEach(u -> {
+                    u.setActive(false);
+                    repository.saveAndFlush(u);
+                });
+
         assertThatThrownBy(()->users.update(admin.getId(),form(admin,false),UUID.randomUUID().toString()))
-            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cuối cùng");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("cuối cùng");
     }
     @Test void canUnlockAndLockedUserCannotReuseSession() throws Exception {
         var principal=details.loadUserByUsername(customer.getEmail());

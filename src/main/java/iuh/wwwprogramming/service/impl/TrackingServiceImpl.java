@@ -95,7 +95,7 @@ public class TrackingServiceImpl implements TrackingService {
                 .action(action)
                 .productId(productId)
                 .productName(productName)
-                .clickCount(0)
+                .clickCount(1)
                 .dwellSeconds(0)
                 .addToCartCount(safeQuantity)
                 .pageUrl(isBuyNow ? "/checkout" : "/cart")

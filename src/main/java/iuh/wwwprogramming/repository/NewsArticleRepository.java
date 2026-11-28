@@ -31,7 +31,7 @@ public interface NewsArticleRepository extends JpaRepository<NewsArticle, Long> 
     @Query("SELECT a FROM NewsArticle a WHERE LOWER(a.category) = LOWER(:category) AND a.active = true AND (a.isDeleted = false OR a.isDeleted IS NULL)")
     List<NewsArticle> findByCategoryIgnoreCaseAndActiveTrue(@Param("category") String category);
 
-    @Query("SELECT a FROM NewsArticle a WHERE a.isFeatured = true AND a.active = true AND (a.isDeleted = false OR a.isDeleted IS NULL) ORDER BY a.id ASC")
+    @Query("SELECT a FROM NewsArticle a WHERE a.isFeatured = true AND a.active = true AND (a.isDeleted = false OR a.isDeleted IS NULL) ORDER BY a.id ASC LIMIT 1")
     Optional<NewsArticle> findFirstByIsFeaturedTrueAndActiveTrue();
 
     Optional<NewsArticle> findFirstByIsFeaturedTrueAndActiveTrueAndIsDeletedFalse();
