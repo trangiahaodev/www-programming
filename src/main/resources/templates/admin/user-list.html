@@ -1,47 +1,95 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/admin-layout :: layout(~{::main})}">
-<main class="users-page">
-    <h1>NGƯỜI DÙNG</h1>
-    <p th:if="${successMessage}" th:text="${successMessage}" role="status"></p>
-    <p th:if="${errorMessage}" th:text="${errorMessage}" class="account-error" role="alert"></p>
+<main class="page-container users-page">
+    <div class="page-header">
+        <div>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a th:href="@{/admin}">Tổng quan</a>
+                <span>/</span>
+                <span class="breadcrumb-current">Người dùng</span>
+            </nav>
+            <h1 class="page-title">QUẢN LÝ NGƯỜI DÙNG</h1>
+            <p class="page-subtitle">Danh sách tài khoản khách hàng và quản trị viên trong hệ thống</p>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" th:text="${successMessage}" class="alert alert-success" role="status"></div>
+    <div th:if="${errorMessage}" th:text="${errorMessage}" class="alert alert-danger" role="alert"></div>
+
     <form th:action="@{/admin/users}" method="get" th:object="${query}" class="filter-bar">
         <div class="filter-field filter-field-keyword">
             <label for="keyword">Tìm theo mã, tên hoặc email</label>
-            <input th:field="*{keyword}" maxlength="100" type="search">
+            <input id="keyword" th:field="*{keyword}" maxlength="100" type="search" placeholder="Nhập mã KH, họ tên hoặc email...">
         </div>
         <div class="filter-field filter-field-size">
             <label for="size">Số dòng</label>
-            <select th:field="*{size}"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+            <select id="size" th:field="*{size}">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
         </div>
         <div class="filter-actions">
             <button class="btn btn-primary" type="submit">Tìm kiếm</button>
             <a class="btn btn-secondary" th:href="@{/admin/users}">Xóa bộ lọc</a>
         </div>
     </form>
-    <div class="users-table-wrap">
-        <table class="users-table">
-            <caption>Danh sách tài khoản người dùng</caption>
-            <thead><tr><th scope="col">Mã</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Điện thoại</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
-            <tbody>
-            <tr th:each="user : ${users.content}">
-                <td th:text="${user.userCode}"></td><td th:text="${user.fullName}"></td><td th:text="${user.email}"></td>
-                <td th:text="${user.phone}"></td><td th:text="${user.role == 'ROLE_ADMIN' ? 'Admin' : 'Khách hàng'}"></td>
-                <td th:text="${user.active ? 'Hoạt động' : 'Đã khóa'}"></td>
-                <td class="actions-cell"><a class="btn btn-secondary" th:href="@{/admin/users/{id}/edit(id=${user.id})}">Sửa</a>
-                    <button type="button" class="btn btn-danger" data-user-delete
-                        th:data-delete-url="@{/admin/users/{id}/delete(id=${user.id})}"
-                        th:data-user-name="${user.fullName}" th:data-user-code="${user.userCode}">Xóa</button>
-                </td>
-            </tr>
-            <tr th:if="${users.empty}"><td colspan="7">Không tìm thấy người dùng. Hãy thử từ khóa khác hoặc xóa bộ lọc.</td></tr>
-            </tbody>
-        </table>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Danh sách tài khoản người dùng</h2>
+        </div>
+        <div class="table-responsive users-table-wrap">
+            <table class="users-table">
+                <thead>
+                <tr>
+                    <th scope="col">Mã</th>
+                    <th scope="col">Họ tên</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Điện thoại</th>
+                    <th scope="col">Vai trò</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="user : ${users.content}">
+                    <td><span class="col-code" th:text="${user.userCode}"></span></td>
+                    <td th:text="${user.fullName}"></td>
+                    <td th:text="${user.email}"></td>
+                    <td th:text="${user.phone}"></td>
+                    <td th:text="${user.role == 'ROLE_ADMIN' ? 'Admin' : 'Khách hàng'}"></td>
+                    <td>
+                        <span class="status-badge" th:classappend="${user.active ? 'status-active' : 'status-inactive'}">
+                            <span class="dot"></span>
+                            <span th:text="${user.active ? 'Hoạt động' : 'Đã khóa'}"></span>
+                        </span>
+                    </td>
+                    <td class="actions-cell">
+                        <a class="btn btn-secondary" th:href="@{/admin/users/{id}/edit(id=${user.id})}">Sửa</a>
+                        <button type="button" class="btn btn-danger" data-user-delete
+                                th:data-delete-url="@{/admin/users/{id}/delete(id=${user.id})}"
+                                th:data-user-name="${user.fullName}" th:data-user-code="${user.userCode}">Xóa</button>
+                    </td>
+                </tr>
+                <tr th:if="${users.empty}">
+                    <td colspan="7" class="analytics-empty">Không tìm thấy người dùng. Hãy thử từ khóa khác hoặc xóa bộ lọc.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer" th:if="${!users.empty}">
+            <div class="footer-info" th:text="|Trang ${users.number + 1} / ${users.totalPages} — ${users.totalElements} tài khoản|"></div>
+            <nav class="pagination users-pagination" aria-label="Phân trang người dùng">
+                <a class="page-link" th:classappend="${!users.hasPrevious()} ? 'disabled'"
+                   th:href="${users.hasPrevious()} ? @{/admin/users(keyword=${query.keyword},page=${users.number - 1},size=${users.size})} : '#'">Trang trước</a>
+                <a class="page-link" th:classappend="${!users.hasNext()} ? 'disabled'"
+                   th:href="${users.hasNext()} ? @{/admin/users(keyword=${query.keyword},page=${users.number + 1},size=${users.size})} : '#'">Trang sau</a>
+            </nav>
+        </div>
     </div>
-    <nav class="users-pagination" aria-label="Phân trang người dùng" th:if="${!users.empty}">
-        <a th:if="${users.hasPrevious()}" th:href="@{/admin/users(keyword=${query.keyword},page=${users.number - 1},size=${users.size})}">Trang trước</a>
-        <span th:text="|Trang ${users.number + 1} / ${users.totalPages} — ${users.totalElements} tài khoản|"></span>
-        <a th:if="${users.hasNext()}" th:href="@{/admin/users(keyword=${query.keyword},page=${users.number + 1},size=${users.size})}">Trang sau</a>
-    </nav>
-    <!-- Delete confirmation: no request is sent until the explicit submit. -->
+
     <dialog id="deleteUserDialog" class="user-dialog" aria-labelledby="deleteUserTitle" aria-describedby="deleteUserDescription">
         <h2 id="deleteUserTitle">XÁC NHẬN XÓA NGƯỜI DÙNG</h2>
         <p id="deleteUserDescription">Xóa <strong id="deleteUserName"></strong> (<span id="deleteUserCode"></span>)? Thao tác này không thể hoàn tác. Người dùng đã có đơn hàng không thể bị xóa.</p>

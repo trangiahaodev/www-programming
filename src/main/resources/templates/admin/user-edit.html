@@ -1,14 +1,69 @@
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/admin-layout :: layout(~{::main})}">
-<main class="account-panel">
-<h1>CẬP NHẬT NGƯỜI DÙNG</h1>
-<form th:action="@{/admin/users/{id}/edit(id=${userId})}" th:object="${userForm}" method="post" class="account-form">
-    <p th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="account-error" role="alert"></p>
-    <label for="fullName">Họ tên</label><input th:field="*{fullName}" maxlength="100" required><p th:errors="*{fullName}" class="account-error"></p>
-    <label for="email">Email</label><input th:field="*{email}" type="email" maxlength="100" required><p th:errors="*{email}" class="account-error"></p>
-    <label for="phone">Điện thoại</label><input th:field="*{phone}" type="tel" maxlength="20"><p th:errors="*{phone}" class="account-error"></p>
-    <label for="address">Địa chỉ</label><textarea th:field="*{address}" maxlength="255"></textarea><p th:errors="*{address}" class="account-error"></p>
-    <label for="active">Trạng thái</label><select th:field="*{active}"><option value="true">Hoạt động</option><option value="false">Đã khóa</option></select><p th:errors="*{active}" class="account-error"></p>
-    <div class="user-actions"><button type="submit" class="account-button">Lưu thay đổi</button><a class="account-button secondary" th:href="@{/admin/users}">Hủy</a></div>
-</form>
+<main class="page-container form-page-container">
+    <div class="page-header">
+        <div>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a th:href="@{/admin}">Tổng quan</a>
+                <span>/</span>
+                <a th:href="@{/admin/users}">Người dùng</a>
+                <span>/</span>
+                <span class="breadcrumb-current">Cập nhật</span>
+            </nav>
+            <h1 class="page-title">CẬP NHẬT NGƯỜI DÙNG</h1>
+            <p class="page-subtitle">Chỉnh sửa thông tin liên hệ và trạng thái hoạt động của tài khoản</p>
+        </div>
+    </div>
+
+    <div th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="alert alert-danger" role="alert"></div>
+
+    <form th:action="@{/admin/users/{id}/edit(id=${userId})}" th:object="${userForm}" method="post" class="card">
+        <div class="card-header">
+            <h2 class="card-title">Thông tin tài khoản</h2>
+        </div>
+
+        <div class="card-body form-layout">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="fullName">Họ tên <span class="required-mark">*</span></label>
+                    <input class="form-control" th:field="*{fullName}" th:errorclass="is-invalid" maxlength="100" required placeholder="Nhập họ và tên">
+                    <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="form-error-text"></p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email <span class="required-mark">*</span></label>
+                    <input class="form-control" th:field="*{email}" th:errorclass="is-invalid" type="email" maxlength="100" required placeholder="example@pinkycloud.com">
+                    <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="form-error-text"></p>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="phone">Điện thoại</label>
+                    <input class="form-control" th:field="*{phone}" th:errorclass="is-invalid" type="tel" maxlength="20" placeholder="Nhập số điện thoại">
+                    <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="form-error-text"></p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="active">Trạng thái</label>
+                    <select class="form-control" th:field="*{active}" th:errorclass="is-invalid">
+                        <option value="true">Hoạt động</option>
+                        <option value="false">Đã khóa</option>
+                    </select>
+                    <p th:if="${#fields.hasErrors('active')}" th:errors="*{active}" class="form-error-text"></p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="address">Địa chỉ</label>
+                <textarea class="form-control" th:field="*{address}" th:errorclass="is-invalid" maxlength="255" placeholder="Nhập địa chỉ giao hàng mặc định"></textarea>
+                <p th:if="${#fields.hasErrors('address')}" th:errors="*{address}" class="form-error-text"></p>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <a class="btn btn-secondary" th:href="@{/admin/users}">Hủy</a>
+            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        </div>
+    </form>
 </main>
 </html>

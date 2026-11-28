@@ -1053,15 +1053,15 @@ button {
         grid-template-columns: 1fr;
     }
 }
-    .analytics-dashboard-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .analytics-filter-form {
-        width: 100%;
-    }
+.analytics-dashboard-toolbar {
+    align-items: stretch;
+    flex-direction: column;
 }
+
+.analytics-filter-form {
+    width: 100%;
+}
+
 
 .footer-info {
     font-size: 13px;
@@ -1873,4 +1873,45 @@ tbody tr:last-child td {
     .filter-actions { flex-basis: 100%; }
     .filter-actions .btn { flex: 1; }
     .users-table .actions-cell { align-items: stretch; flex-direction: column; }
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.user-dialog {
+    margin: auto;
+    padding: var(--space-6);
+    max-width: 460px;
+    width: calc(100% - 32px);
+    background-color: var(--color-white);
+    color: var(--color-text-primary);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-base);
+}
+
+.user-dialog::backdrop {
+    background-color: rgba(9, 9, 11, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.user-dialog h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: var(--space-3);
+}
+
+.user-dialog p {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+    margin-bottom: var(--space-6);
+}
+
+.user-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
 }
