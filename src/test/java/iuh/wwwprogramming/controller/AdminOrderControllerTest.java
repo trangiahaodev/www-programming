@@ -171,6 +171,21 @@ class AdminOrderControllerTest {
     }
 
     @Test
+    void shouldConfirmPaymentReceivedAndRedirectWithSuccessMessage() {
+        String validUuid = "a3c4db73-b25d-4662-b49e-6b5b696e99fb";
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+        when(orderService.confirmPaymentReceived(validUuid))
+                .thenReturn(OrderDetailResponseDTO.builder().id(validUuid).paymentStatus("PAID").build());
+
+        String view = controller.confirmPaymentReceived(validUuid, redirectAttributes);
+
+        assertThat(view).isEqualTo("redirect:/admin/orders/" + validUuid);
+        assertThat(redirectAttributes.getFlashAttributes().get("successMessage"))
+                .isEqualTo("Đã xác nhận thu tiền cho đơn hàng.");
+        verify(orderService).confirmPaymentReceived(validUuid);
+    }
+
+    @Test
     void shouldRedirectToOrderListWhenOrderNotFound() {
         String validUuid = "00000000-0000-0000-0000-000000000000";
         when(orderService.getOrderDetailById(validUuid))

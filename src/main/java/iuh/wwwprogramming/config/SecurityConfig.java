@@ -5,6 +5,7 @@ import iuh.wwwprogramming.service.impl.ShopUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -67,6 +68,9 @@ public class SecurityConfig {
                                 "/register"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/payment/status/{orderCode}").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payment/webhook").permitAll()
+
                         // 3. Phân quyền nghiêm ngặt
                         .requestMatchers("/checkout", "/checkout/**", "/profile", "/profile/**", "/orders", "/orders/**").hasRole("CUSTOMER")
                         .requestMatchers("/admin", "/admin/**", "/api/analytics/**").hasRole("ADMIN")
@@ -92,7 +96,15 @@ public class SecurityConfig {
                         .permitAll()
                 )
                 .addFilterBefore(new ActiveAccountFilter(shopUserDetailsService), AuthorizationFilter.class)
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/cart/**", "/checkout/**", "/api/**", "/news/**", "/tin-tuc/**"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        "/cart/**",
+                        "/checkout/**",
+                        "/api/payment/webhook",
+                        "/api/vouchers/apply",
+                        "/api/tracking/event",
+                        "/news/**",
+                        "/tin-tuc/**"
+                ))
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()));
 
         return http.build();

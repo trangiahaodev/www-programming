@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 public interface OrderService {
 
@@ -35,6 +36,14 @@ public interface OrderService {
     OrderDetailResponseDTO updateOrderStatus(String orderId, OrderStatus status);
 
     OrderDetailResponseDTO cancelOrder(String orderId);
+
+    OrderDetailResponseDTO updateOrderItemQuantity(String orderId, String itemId, int quantity);
+
+    OrderDetailResponseDTO markOrderAsPaid(String orderCode, BigDecimal paidAmount);
+
+    OrderDetailResponseDTO confirmPaymentReceived(String orderId);
+
+    String getPaymentStatus(String orderCode);
 
 
     // =========================================================================

@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -219,6 +220,65 @@ class OrderServiceImplTest {
         assertThat(result.getItems()).hasSize(2);
         assertThat(result.getItems().get(0).getProductName()).isEqualTo("Sản phẩm A");
         assertThat(result.getItems().get(1).getProductName()).isEqualTo("Sản phẩm B");
+    }
+
+    @Test
+    void shouldMarkBankTransferPaidOnlyWhenReceivedAmountMatchesAndBeIdempotent() {
+        String orderCode = "ORD26000051";
+        Order order = Order.builder()
+                .id("order-payment-1")
+                .orderCode(orderCode)
+                .paymentMethod("BANKING")
+                .paymentStatus("UNPAID")
+                .totalAmount(new BigDecimal("125000"))
+                .status(OrderStatus.PENDING)
+                .items(new ArrayList<>())
+                .build();
+        when(orderRepository.findByOrderCodeAndIsDeletedFalse(orderCode)).thenReturn(Optional.of(order));
+
+        OrderDetailResponseDTO paidOrder = orderService.markOrderAsPaid(orderCode, new BigDecimal("125000"));
+
+        assertThat(paidOrder.getPaymentStatus()).isEqualTo("PAID");
+        verify(orderRepository).save(order);
+
+        order.setPaymentStatus("PAID");
+        orderService.markOrderAsPaid(orderCode, new BigDecimal("125000"));
+        verify(orderRepository, times(1)).save(order);
+    }
+
+    @Test
+    void shouldRejectBankTransferWithMismatchedAmount() {
+        Order order = Order.builder()
+                .orderCode("ORD26000052")
+                .paymentMethod("BANKING")
+                .paymentStatus("UNPAID")
+                .totalAmount(new BigDecimal("125000"))
+                .status(OrderStatus.PENDING)
+                .items(new ArrayList<>())
+                .build();
+        when(orderRepository.findByOrderCodeAndIsDeletedFalse("ORD26000052")).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.markOrderAsPaid("ORD26000052", new BigDecimal("100000")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("không khớp");
+        verify(orderRepository, never()).save(order);
+    }
+
+    @Test
+    void shouldConfirmAdminReceivedPaymentAndBeIdempotent() {
+        Order order = Order.builder()
+                .id("order-admin-payment")
+                .orderCode("ORD26000053")
+                .paymentStatus("UNPAID")
+                .status(OrderStatus.PENDING)
+                .items(new ArrayList<>())
+                .build();
+        when(orderRepository.findByIdWithItems("order-admin-payment")).thenReturn(Optional.of(order));
+
+        OrderDetailResponseDTO paidOrder = orderService.confirmPaymentReceived("order-admin-payment");
+
+        assertThat(paidOrder.getPaymentStatus()).isEqualTo("PAID");
+        verify(orderRepository).save(order);
     }
 
     @Test

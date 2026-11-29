@@ -136,6 +136,20 @@
                           th:classappend="${order.paymentStatus == 'PAID' ? 'status-delivered' : (order.paymentStatus == 'REFUNDED' ? 'status-shipped' : 'status-pending')}"
                           th:text="${order.paymentStatus == 'PAID' ? 'Đã thanh toán' : (order.paymentStatus == 'REFUNDED' ? 'Đã hoàn tiền' : 'Chưa thanh toán')}">Chưa thanh toán</span>
                 </dd>
+                <dt class="order-info-label">Xác nhận thu tiền:</dt>
+                <dd class="order-info-value">
+                    <form th:if="${order.paymentStatus != 'PAID' && order.paymentStatus != 'REFUNDED' && (order.status == null || order.status.name() != 'CANCELLED')}"
+                          th:action="@{/admin/orders/{id}/payment/confirm(id=${order.id})}"
+                          method="post">
+                        <button type="submit" class="btn btn-primary"
+                                onclick="return confirm('Xác nhận đã nhận đủ tiền thanh toán cho đơn hàng này?');">
+                            Xác nhận đã thu tiền
+                        </button>
+                    </form>
+                    <span th:if="${order.paymentStatus == 'PAID'}">Đã xác nhận</span>
+                    <span th:if="${order.paymentStatus == 'REFUNDED'}">Đã hoàn tiền</span>
+                    <span th:if="${order.status != null && order.status.name() == 'CANCELLED' && order.paymentStatus != 'PAID'}">Đơn hàng đã hủy</span>
+                </dd>
 
                 <dt class="order-info-label">Ngày tạo đơn:</dt>
                 <dd class="order-info-value" th:text="${#temporals.format(order.orderDate, 'dd/MM/yyyy HH:mm:ss')}">24/09/2026 10:30:00</dd>
@@ -180,7 +194,21 @@
                     </td>
                     <td class="order-table-item-price cell-right"
                         th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">450,000 đ</td>
-                    <td class="cell-center" th:text="${item.quantity != null ? item.quantity : 0}">1</td>
+                    <td class="cell-center">
+                        <form th:action="@{/admin/orders/{orderId}/items/{itemId}/quantity(orderId=${order.id}, itemId=${item.id})}"
+                              method="post"
+                              style="display:flex; align-items:center; justify-content:center; gap:6px;">
+                            <input type="number"
+                                   name="quantity"
+                                   th:value="${item.quantity != null ? item.quantity : 1}"
+                                   min="1"
+                                   max="999"
+                                   class="filter-select"
+                                   style="width:72px; min-width:72px; padding-inline:8px;"
+                                   th:aria-label="'Cập nhật số lượng ' + ${item.productName}">
+                            <button type="submit" class="btn btn-primary" style="padding:8px 10px;">Cập nhật</button>
+                        </form>
+                    </td>
                     <td class="order-table-item-subtotal cell-right"
                         th:text="${#numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')} + ' đ'">450,000 đ</td>
                 </tr>

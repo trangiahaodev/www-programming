@@ -141,6 +141,7 @@
                     <th style="min-width: 180px;">Khách hàng</th>
                     <th style="width: 160px;">Ngày đặt hàng</th>
                     <th style="width: 150px;">Trạng thái</th>
+                    <th style="width: 140px;">Thanh toán</th>
                     <th style="width: 110px; text-align: center;">Số lượng</th>
                     <th style="width: 150px; text-align: right;">Tổng tiền</th>
                     <th style="width: 100px; text-align: center;">Thao tác</th>
@@ -171,6 +172,13 @@
                             <span th:text="${order.statusDisplay}">Chờ xác nhận</span>
                         </span>
                     </td>
+                    <td>
+                        <span class="status-badge"
+                              th:classappend="${order.paymentStatus == 'PAID' ? 'status-delivered' : 'status-pending'}">
+                            <span class="dot"></span>
+                            <span th:text="${order.paymentStatus == 'PAID' ? 'Đã thanh toán' : 'Chờ thanh toán'}">Chờ thanh toán</span>
+                        </span>
+                    </td>
                     <td style="text-align: center;">
                         <span class="count-badge" th:text="${order.totalItems + ' sp'}">3 sp</span>
                     </td>
@@ -192,7 +200,7 @@
 
                 <!-- Empty State -->
                 <tr th:if="${#lists.isEmpty(orders)}">
-                    <td colspan="7">
+                    <td colspan="8">
                         <div class="empty-state">
                             <div class="empty-state-icon">
                                 <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -137,4 +137,41 @@ public class AdminOrderController {
 
         return "redirect:/admin/orders/" + trimmedId;
     }
+
+    @PostMapping("/{orderId}/items/{itemId}/quantity")
+    public String updateOrderItemQuantity(
+            @PathVariable("orderId") String orderId,
+            @PathVariable("itemId") String itemId,
+            @RequestParam("quantity") int quantity,
+            RedirectAttributes redirectAttributes) {
+        try {
+            orderService.updateOrderItemQuantity(orderId, itemId, quantity);
+            redirectAttributes.addFlashAttribute("successMessage", "Số lượng sản phẩm và tổng tiền đơn hàng đã được cập nhật.");
+        } catch (OrderNotFoundException | InvalidOrderStatusException | IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/admin/orders/" + orderId;
+    }
+
+    @PostMapping("/{id}/payment/confirm")
+    public String confirmPaymentReceived(
+            @PathVariable("id") String id,
+            RedirectAttributes redirectAttributes) {
+        if (id == null || !UUID_PATTERN.matcher(id.trim()).matches()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Mã đơn hàng không đúng định dạng.");
+            return "redirect:/admin/orders";
+        }
+
+        String trimmedId = id.trim();
+        try {
+            orderService.confirmPaymentReceived(trimmedId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xác nhận thu tiền cho đơn hàng.");
+        } catch (OrderNotFoundException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/admin/orders";
+        } catch (InvalidOrderStatusException | IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/admin/orders/" + trimmedId;
+    }
 }

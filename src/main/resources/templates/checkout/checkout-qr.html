@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/customer-layout :: layout(~{::main})}"
+      lang="vi">
+<main>
+    <div class="container pd-wrapper">
+        <div class="pd-info-card" style="max-width: 520px; width: 100%; margin: 32px auto; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 28px; box-shadow: var(--pl-shadow-sm); text-align: center;">
+            <p th:if="${paymentTestMode}" style="margin:0 0 12px; color:var(--color-text-muted);">Môi trường kiểm thử thanh toán</p>
+            <h1 style="font-size: 1.35rem; color: var(--color-text-main); margin: 0 0 8px;">Quét mã VietQR để thanh toán</h1>
+            <p style="color: var(--color-text-muted); margin: 0 0 20px;">
+                Đơn hàng <strong th:text="${order.orderCode}">ORD26000001</strong>
+            </p>
+
+            <img th:src="${qrUrl}"
+                 th:alt="'Mã VietQR thanh toán đơn hàng ' + ${order.orderCode}"
+                 style="width: 280px; max-width: 100%; border: 1px solid var(--border-subtle); border-radius: 8px; background: #fff;"/>
+
+            <div style="margin-top: 18px; text-align: left; background: var(--surface-bg); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span>Ngân hàng:</span><strong th:text="${bankCode}">970436</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span>Số tài khoản:</span><strong th:text="${accountNumber}">Số tài khoản</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span>Chủ tài khoản:</span><strong th:text="${accountName}">PINKYCLOUD</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span>Số tiền:</span><strong th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                </div>
+            </div>
+
+            <p id="paymentStatusText" style="margin: 16px 0 0; color: var(--color-text-muted);">Đang chờ xác nhận thanh toán...</p>
+            <a th:href="@{/checkout/success(orderCode=${order.orderCode})}" class="hero-secondary-btn" style="width:100%; justify-content:center; margin-top:14px;">Xem thông tin đơn hàng</a>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        (function () {
+            const orderCode = /*[[${order.orderCode}]]*/ 'ORD26000001';
+            const statusUrl = '/api/payment/status/' + encodeURIComponent(orderCode);
+            const timer = window.setInterval(async function () {
+                try {
+                    const response = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
+                    if (!response.ok) return;
+                    const result = await response.json();
+                    if (result.paid || result.paymentStatus === 'PAID') {
+                        window.clearInterval(timer);
+                        document.getElementById('paymentStatusText').textContent = 'Thanh toán thành công. Đang chuyển trang...';
+                        window.location.href = '/checkout/success?orderCode=' + encodeURIComponent(orderCode);
+                    }
+                } catch (e) {
+                    // Keep polling; a transient network error should not stop payment confirmation.
+                }
+            }, 3000);
+        })();
+    </script>
+</main>
+</html>

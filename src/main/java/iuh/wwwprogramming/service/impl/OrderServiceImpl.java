@@ -264,6 +264,135 @@ public class OrderServiceImpl implements OrderService {
         orderRepository.save(order);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderDetailResponseDTO updateOrderItemQuantity(String orderId, String itemId, int quantity) {
+        if (orderId == null || orderId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống.");
+        }
+        if (itemId == null || itemId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã sản phẩm trong đơn hàng không được để trống.");
+        }
+        if (quantity < 1) {
+            throw new IllegalArgumentException("Số lượng sản phẩm phải lớn hơn hoặc bằng 1.");
+        }
+
+        Order order = orderRepository.findByIdWithItems(orderId.trim())
+                .orElseThrow(() -> new OrderNotFoundException("Đơn hàng yêu cầu không tồn tại hoặc đã bị xóa khỏi hệ thống."));
+        if (order.getStatus() == OrderStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
+            throw new InvalidOrderStatusException("Không thể thay đổi số lượng sản phẩm của đơn hàng đã hoàn tất hoặc đã hủy.");
+        }
+
+        OrderItem target = order.getItems().stream()
+                .filter(item -> item.getId() != null && item.getId().equals(itemId.trim()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không thuộc đơn hàng này."));
+
+        int oldQuantity = target.getQuantity() != null ? target.getQuantity() : 0;
+        if (oldQuantity == quantity) {
+            return convertToOrderDetailResponseDTO(order);
+        }
+
+        Product product = target.getProduct();
+        if (product == null && target.getProductId() != null && !target.getProductId().isBlank()) {
+            product = productRepository.findById(target.getProductId()).orElse(null);
+        }
+
+        int quantityDelta = quantity - oldQuantity;
+        if (product != null && quantityDelta > 0) {
+            int stock = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
+            if (stock < quantityDelta) {
+                throw new IllegalArgumentException("Sản phẩm '" + target.getProductName()
+                        + "' không đủ số lượng trong kho (chỉ còn " + stock + " sản phẩm).");
+            }
+            product.setStockQuantity(stock - quantityDelta);
+            product.setSoldCount((product.getSoldCount() != null ? product.getSoldCount() : 0) + quantityDelta);
+            productRepository.save(product);
+        } else if (product != null && quantityDelta < 0) {
+            int released = -quantityDelta;
+            product.setStockQuantity((product.getStockQuantity() != null ? product.getStockQuantity() : 0) + released);
+            product.setSoldCount(Math.max(0, (product.getSoldCount() != null ? product.getSoldCount() : 0) - released));
+            productRepository.save(product);
+        }
+
+        target.setQuantity(quantity);
+        target.setSubtotal(target.getUnitPrice().multiply(BigDecimal.valueOf(quantity)));
+        orderItemRepository.save(target);
+
+        BigDecimal recomputedTotal = order.getItems().stream()
+                .map(item -> item.getSubtotal() != null
+                        ? item.getSubtotal()
+                        : item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity() != null ? item.getQuantity() : 0)))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        order.setTotalAmount(recomputedTotal);
+        orderRepository.save(order);
+
+        return convertToOrderDetailResponseDTO(order);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderDetailResponseDTO markOrderAsPaid(String orderCode, BigDecimal paidAmount) {
+        if (orderCode == null || orderCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống.");
+        }
+        if (paidAmount == null || paidAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Số tiền thanh toán không hợp lệ.");
+        }
+
+        Order order = orderRepository.findByOrderCodeAndIsDeletedFalse(orderCode.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng: " + orderCode));
+
+        if (order.getPaymentMethod() == null
+                || !order.getPaymentMethod().equalsIgnoreCase("BANKING")) {
+            throw new IllegalArgumentException("Đơn hàng không sử dụng phương thức chuyển khoản ngân hàng.");
+        }
+        if ("REFUNDED".equalsIgnoreCase(order.getPaymentStatus())) {
+            throw new IllegalArgumentException("Không thể ghi nhận thanh toán cho đơn hàng đã hoàn tiền.");
+        }
+        if (order.getTotalAmount().compareTo(paidAmount) != 0) {
+            throw new IllegalArgumentException("Số tiền chuyển khoản không khớp với tổng tiền đơn hàng.");
+        }
+
+        if (!"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+            order.setPaymentStatus("PAID");
+            orderRepository.save(order);
+        }
+        return convertToOrderDetailResponseDTO(order);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderDetailResponseDTO confirmPaymentReceived(String orderId) {
+        if (orderId == null || orderId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống.");
+        }
+
+        Order order = orderRepository.findByIdWithItems(orderId.trim())
+                .orElseThrow(() -> new OrderNotFoundException("Đơn hàng yêu cầu không tồn tại hoặc đã bị xóa khỏi hệ thống."));
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new InvalidOrderStatusException("Không thể xác nhận thanh toán cho đơn hàng đã hủy.");
+        }
+        if ("REFUNDED".equalsIgnoreCase(order.getPaymentStatus())) {
+            throw new InvalidOrderStatusException("Không thể xác nhận thu tiền cho đơn hàng đã hoàn tiền.");
+        }
+        if (!"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+            order.setPaymentStatus("PAID");
+            orderRepository.save(order);
+        }
+        return convertToOrderDetailResponseDTO(order);
+    }
+
+    @Override
+    public String getPaymentStatus(String orderCode) {
+        if (orderCode == null || orderCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống.");
+        }
+        Order order = orderRepository.findByOrderCodeAndIsDeletedFalse(orderCode.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng: " + orderCode));
+        return order.getPaymentStatus() != null ? order.getPaymentStatus() : "UNPAID";
+    }
+
     // =========================================================================
     // 2. NHÓM HÀM CHO CUSTOMER (Tiến hành Checkout và tra cứu đơn)
     // =========================================================================
@@ -430,6 +559,7 @@ public class OrderServiceImpl implements OrderService {
         return items.stream()
                 .map(item -> OrderItemResponseDTO.builder()
                         .id(item.getId())
+                        .productId(item.getProductId())
                         .productCode(item.getProductCode())
                         .productName(item.getProductName())
                         .unitPrice(item.getUnitPrice())
