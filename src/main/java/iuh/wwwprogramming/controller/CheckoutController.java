@@ -9,7 +9,6 @@ import iuh.wwwprogramming.service.OrderService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
@@ -24,6 +23,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.Arrays;
+import java.util.Objects;
 
 @Controller
 @RequestMapping("/checkout")
@@ -33,21 +33,19 @@ public class CheckoutController {
     private final CartService cartService;
     private final OrderService orderService;
     private final UserRepository userRepository;
+    private final Environment environment;
 
-    @Autowired(required = false)
-    private Environment environment;
+    @Value("${app.payment.bank-code:}")
+    private String bankCode;
 
-    @Value("${app.payment.bank-code:${app.payment.bank-id:MB}}")
-    private String bankId;
+    @Value("${app.payment.account-number:}")
+    private String accountNumber;
 
-    @Value("${app.payment.account-number:${app.payment.account-no:}}")
-    private String accountNo;
-
-    @Value("${app.payment.account-name:PINKYCLOUD}")
+    @Value("${app.payment.account-name:}")
     private String accountName;
 
-    @Value("${app.payment.test-mode:${app.payment.dev-mode:true}}")
-    private boolean devModeEnabled;
+    @Value("${app.payment.test-mode:false}")
+    private boolean paymentTestMode;
 
     @GetMapping
     public String showCheckoutForm(Principal principal, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
@@ -136,8 +134,8 @@ public class CheckoutController {
         String amountStr = totalAmount.setScale(0, RoundingMode.HALF_UP).toPlainString();
 
         model.addAttribute("order", order);
-        model.addAttribute("bankId", bankId);
-        model.addAttribute("accountNo", accountNo);
+        model.addAttribute("bankId", bankCode);
+        model.addAttribute("accountNo", accountNumber);
         model.addAttribute("accountName", accountName);
         model.addAttribute("amountNumber", amountStr);
         model.addAttribute("qrImageUrl", buildVietQrUrl(amountStr, order.getOrderCode()));
@@ -146,10 +144,10 @@ public class CheckoutController {
     }
 
     private String buildVietQrUrl(String amountStr, String orderCode) {
-        String encodedBank = URLEncoder.encode(bankId, StandardCharsets.UTF_8);
-        String encodedAccount = URLEncoder.encode(accountNo, StandardCharsets.UTF_8);
-        String encodedOrderCode = URLEncoder.encode(orderCode, StandardCharsets.UTF_8);
-        String encodedAccountName = URLEncoder.encode(accountName, StandardCharsets.UTF_8).replace("+", "%20");
+        String encodedBank = URLEncoder.encode(Objects.toString(bankCode, ""), StandardCharsets.UTF_8);
+        String encodedAccount = URLEncoder.encode(Objects.toString(accountNumber, ""), StandardCharsets.UTF_8);
+        String encodedOrderCode = URLEncoder.encode(Objects.toString(orderCode, ""), StandardCharsets.UTF_8);
+        String encodedAccountName = URLEncoder.encode(Objects.toString(accountName, ""), StandardCharsets.UTF_8).replace("+", "%20");
         return String.format(
                 "https://img.vietqr.io/image/%s-%s-compact2.svg?amount=%s&addInfo=%s&accountName=%s",
                 encodedBank,
@@ -161,11 +159,8 @@ public class CheckoutController {
     }
 
     private boolean isDevEnvironment() {
-        if (!devModeEnabled) {
+        if (!paymentTestMode) {
             return false;
-        }
-        if (environment == null) {
-            return true;
         }
         String[] activeProfiles = environment.getActiveProfiles();
         if (activeProfiles.length == 0) {

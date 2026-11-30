@@ -22,7 +22,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
@@ -49,6 +51,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest({CartController.class, CheckoutController.class})
 @Import(SecurityConfig.class)
+@TestPropertySource(properties = {
+        "app.payment.bank-code=MB",
+        "app.payment.account-number=0123456789",
+        "app.payment.account-name=PINKYCLOUD",
+        "app.payment.test-mode=true"
+})
 class CartCheckoutWebMvcTest {
 
     @Autowired
@@ -401,6 +409,10 @@ class CartCheckoutWebMvcTest {
         MockEnvironment prodEnv = new MockEnvironment().withProperty("dummy", "1");
         prodEnv.setActiveProfiles("prod");
         CheckoutController prodController = new CheckoutController(cartService, orderService, userRepository, prodEnv);
+        ReflectionTestUtils.setField(prodController, "bankCode", "MB");
+        ReflectionTestUtils.setField(prodController, "accountNumber", "0123456789");
+        ReflectionTestUtils.setField(prodController, "accountName", "PINKYCLOUD");
+        ReflectionTestUtils.setField(prodController, "paymentTestMode", true);
 
         OrderResponseDTO bankingOrder = OrderResponseDTO.builder()
                 .orderCode("ORD26123460")
