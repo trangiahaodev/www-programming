@@ -23,6 +23,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.HashSet;
+import java.util.Set;
+import java.time.Year;
 
 @ConditionalOnProperty(name = "app.seed-products", havingValue = "true", matchIfMissing = true)
 @Component
@@ -97,18 +100,13 @@ public class DataInitializer implements CommandLineRunner {
     // =========================================================================
     private void seedProductsAndCategories() {
         try {
-            if (productRepository.count() > 0) {
-                log.info("Dữ liệu sản phẩm đã tồn tại ({}), bỏ qua bước seed.", productRepository.count());
-                return;
-            }
-
             ClassPathResource resource = new ClassPathResource("data/products.json");
             if (!resource.exists()) {
                 log.warn("Không tìm thấy file data/products.json trên classpath.");
                 return;
             }
 
-            log.info("Bắt đầu nạp dữ liệu mẫu từ data/products.json...");
+            log.info("Bắt đầu kiểm tra và nạp dữ liệu mẫu từ data/products.json...");
             try (InputStream is = resource.getInputStream();
                  java.io.Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
                 JsonNode root = objectMapper.readTree(reader);
@@ -120,18 +118,47 @@ public class DataInitializer implements CommandLineRunner {
                 }
 
                 Map<String, Category> categoryMap = new HashMap<>();
-                categoryRepository.findAll().forEach(c -> categoryMap.put(c.getName().trim().toLowerCase(), c));
+                Set<String> existingCatCodes = new HashSet<>();
+                categoryRepository.findAll().forEach(c -> {
+                    if (c.getName() != null) {
+                        categoryMap.put(c.getName().trim().toLowerCase(), c);
+                    }
+                    if (c.getCategoryCode() != null) {
+                        existingCatCodes.add(c.getCategoryCode().trim().toUpperCase());
+                    }
+                });
 
+                Set<String> existingProductCodes = new HashSet<>();
+                productRepository.findAll().forEach(p -> {
+                    if (p.getProductCode() != null) {
+                        existingProductCodes.add(p.getProductCode().trim().toUpperCase());
+                    }
+                });
+
+                String yearPrefix = "SP" + String.format("%02d", Year.now().getValue() % 100);
+                int jsonIndex = 0;
                 int count = 0;
                 int catIndex = categoryMap.size() + 1;
 
                 for (JsonNode item : productsNode) {
+                    jsonIndex++;
+                    String productCode = yearPrefix + String.format("%06d", 10 + jsonIndex);
+
+                    if (existingProductCodes.contains(productCode)) {
+                        continue;
+                    }
+
                     String catName = item.has("category") ? item.get("category").asText().trim() : "Khác";
                     String catKey = catName.toLowerCase();
 
                     Category category = categoryMap.get(catKey);
                     if (category == null) {
-                        String code = "CAT" + String.format("%03d", catIndex++);
+                        String code;
+                        do {
+                            code = "CAT" + String.format("%03d", catIndex++);
+                        } while (existingCatCodes.contains(code));
+                        existingCatCodes.add(code);
+
                         category = Category.builder()
                                 .categoryCode(code)
                                 .name(catName)
@@ -142,8 +169,6 @@ public class DataInitializer implements CommandLineRunner {
                         categoryMap.put(catKey, category);
                     }
 
-                    String rawId = item.has("id") ? item.get("id").asText().trim() : null;
-                    String productCode = (rawId != null && !rawId.isEmpty()) ? rawId.toUpperCase() : ("SP" + String.format("%06d", count + 1));
                     String name = item.has("name") ? item.get("name").asText().trim() : "Sản phẩm " + (count + 1);
                     String brand = item.has("brand") ? item.get("brand").asText().trim() : "PinkyCloud";
                     double price = item.has("price") ? item.get("price").asDouble() : 100000.0;
@@ -177,10 +202,11 @@ public class DataInitializer implements CommandLineRunner {
                             .build();
 
                     productRepository.save(product);
+                    existingProductCodes.add(productCode);
                     count++;
                 }
 
-                log.info("Nạp dữ liệu mẫu thành công: {} sản phẩm và {} danh mục.", count, categoryMap.size());
+                log.info("Nạp thêm thành công {} sản phẩm mới từ JSON (tổng danh mục: {}).", count, categoryMap.size());
             }
         } catch (Exception e) {
             log.error("Lỗi khi seed dữ liệu sản phẩm: ", e);
