@@ -3,21 +3,27 @@ package iuh.wwwprogramming.controller;
 import iuh.wwwprogramming.dto.CartDTO;
 import iuh.wwwprogramming.dto.CheckoutRequestDTO;
 import iuh.wwwprogramming.dto.OrderResponseDTO;
-import iuh.wwwprogramming.entity.User;
 import iuh.wwwprogramming.repository.UserRepository;
 import iuh.wwwprogramming.service.CartService;
 import iuh.wwwprogramming.service.OrderService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.util.Arrays;
 
 @Controller
 @RequestMapping("/checkout")
@@ -28,17 +34,20 @@ public class CheckoutController {
     private final OrderService orderService;
     private final UserRepository userRepository;
 
-    @Value("${app.payment.bank-code:970436}")
-    private String bankCode;
+    @Autowired(required = false)
+    private Environment environment;
 
-    @Value("${app.payment.account-number:}")
-    private String accountNumber;
+    @Value("${app.payment.bank-code:${app.payment.bank-id:MB}}")
+    private String bankId;
+
+    @Value("${app.payment.account-number:${app.payment.account-no:}}")
+    private String accountNo;
 
     @Value("${app.payment.account-name:PINKYCLOUD}")
     private String accountName;
 
-    @Value("${app.payment.test-mode:false}")
-    private boolean paymentTestMode;
+    @Value("${app.payment.test-mode:${app.payment.dev-mode:true}}")
+    private boolean devModeEnabled;
 
     @GetMapping
     public String showCheckoutForm(Principal principal, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
@@ -50,7 +59,6 @@ public class CheckoutController {
 
         CheckoutRequestDTO checkoutRequest = new CheckoutRequestDTO();
 
-        // Nạp sẵn thông tin tài khoản nếu người dùng đã có thông tin cá nhân
         if (principal != null) {
             userRepository.findByEmail(principal.getName()).ifPresent(user -> {
                 checkoutRequest.setRecipientName(user.getFullName());
@@ -77,7 +85,6 @@ public class CheckoutController {
             return "redirect:/cart";
         }
 
-        // 1. Kiểm tra lỗi Validate JSR-380
         if (bindingResult.hasErrors()) {
             model.addAttribute("cart", cart);
             return "checkout/checkout-form";
@@ -86,16 +93,19 @@ public class CheckoutController {
         String userEmail = principal != null ? principal.getName() : "khachhang@pinkycloud.com";
 
         try {
-            // 2. Thực thi đặt hàng và trừ kho tại Service
             OrderResponseDTO placedOrder = orderService.placeOrder(session, userEmail, checkoutRequest);
 
-            // 3. Chuyển hướng sang trang thông báo thành công (PRG pattern)
+            String paymentMethod = placedOrder.getPaymentMethod() != null
+                    ? placedOrder.getPaymentMethod()
+                    : checkoutRequest.getPaymentMethod();
+
+            if ("BANKING".equalsIgnoreCase(paymentMethod)) {
+                return "redirect:/checkout/qr/" + placedOrder.getOrderCode();
+            }
+
             redirectAttributes.addFlashAttribute("orderCode", placedOrder.getOrderCode());
             redirectAttributes.addFlashAttribute("order", placedOrder);
             redirectAttributes.addFlashAttribute("successMessage", "Đặt hàng thành công! Cảm ơn quý khách.");
-            if ("BANKING".equalsIgnoreCase(placedOrder.getPaymentMethod())) {
-                return "redirect:/checkout/qr/" + placedOrder.getOrderCode();
-            }
             return "redirect:/checkout/success";
 
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -106,32 +116,68 @@ public class CheckoutController {
     }
 
     @GetMapping("/qr/{orderCode}")
-    public String showBankingQr(@PathVariable("orderCode") String orderCode,
+    public String showQrPayment(@PathVariable("orderCode") String orderCode,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        OrderResponseDTO order;
         try {
-            OrderResponseDTO order = orderService.getOrderByCode(orderCode);
-            if (!"BANKING".equalsIgnoreCase(order.getPaymentMethod())) {
-                redirectAttributes.addFlashAttribute("errorMessage", "Đơn hàng này không sử dụng thanh toán bằng QR.");
-                return "redirect:/checkout/success";
-            }
-
-            String qrUrl = "https://img.vietqr.io/image/" + bankCode + "-" + accountNumber
-                    + "-compact2.svg?amount=" + order.getTotalAmount().intValue()
-                    + "&addInfo=" + order.getOrderCode()
-                    + "&accountName=" + accountName;
-
-            model.addAttribute("order", order);
-            model.addAttribute("qrUrl", qrUrl);
-            model.addAttribute("accountNumber", accountNumber);
-            model.addAttribute("accountName", accountName);
-            model.addAttribute("bankCode", bankCode);
-            model.addAttribute("paymentTestMode", paymentTestMode);
-            return "checkout/checkout-qr";
+            order = orderService.getOrderByCode(orderCode);
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy thông tin đơn hàng!");
-            return "redirect:/checkout/success";
+            return "redirect:/cart";
         }
+
+        if ("PAID".equalsIgnoreCase(order.getPaymentStatus())
+                || !"BANKING".equalsIgnoreCase(order.getPaymentMethod())) {
+            return "redirect:/checkout/success?orderCode=" + order.getOrderCode();
+        }
+
+        BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+        String amountStr = totalAmount.setScale(0, RoundingMode.HALF_UP).toPlainString();
+
+        model.addAttribute("order", order);
+        model.addAttribute("bankId", bankId);
+        model.addAttribute("accountNo", accountNo);
+        model.addAttribute("accountName", accountName);
+        model.addAttribute("amountNumber", amountStr);
+        model.addAttribute("qrImageUrl", buildVietQrUrl(amountStr, order.getOrderCode()));
+        model.addAttribute("isDevMode", isDevEnvironment());
+        return "checkout/checkout-qr";
+    }
+
+    private String buildVietQrUrl(String amountStr, String orderCode) {
+        String encodedBank = URLEncoder.encode(bankId, StandardCharsets.UTF_8);
+        String encodedAccount = URLEncoder.encode(accountNo, StandardCharsets.UTF_8);
+        String encodedOrderCode = URLEncoder.encode(orderCode, StandardCharsets.UTF_8);
+        String encodedAccountName = URLEncoder.encode(accountName, StandardCharsets.UTF_8).replace("+", "%20");
+        return String.format(
+                "https://img.vietqr.io/image/%s-%s-compact2.svg?amount=%s&addInfo=%s&accountName=%s",
+                encodedBank,
+                encodedAccount,
+                amountStr,
+                encodedOrderCode,
+                encodedAccountName
+        );
+    }
+
+    private boolean isDevEnvironment() {
+        if (!devModeEnabled) {
+            return false;
+        }
+        if (environment == null) {
+            return true;
+        }
+        String[] activeProfiles = environment.getActiveProfiles();
+        if (activeProfiles.length == 0) {
+            return true;
+        }
+        boolean isProd = Arrays.stream(activeProfiles)
+                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
+        if (isProd) {
+            return false;
+        }
+        return Arrays.stream(activeProfiles)
+                .anyMatch(p -> "dev".equalsIgnoreCase(p) || "local".equalsIgnoreCase(p) || "default".equalsIgnoreCase(p));
     }
 
     @GetMapping("/success")

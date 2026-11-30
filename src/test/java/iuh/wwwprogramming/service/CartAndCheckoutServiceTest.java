@@ -247,4 +247,60 @@ class CartAndCheckoutServiceTest {
         assertTrue(sent.getSubject().contains("ORD26123456"));
         assertTrue(sent.getText().contains("ORD26123456"));
     }
+
+    @Test
+    @DisplayName("Test 7: Checkout BANKING lưu đơn UNPAID, xóa giỏ hàng Session và trả về paymentMethod BANKING")
+    void testPlaceOrder_Banking_SavesUnpaidAndClearsCart() {
+        when(productRepository.findByIdAndActiveTrue("prod-uuid-01")).thenReturn(Optional.of(testProduct));
+        when(userRepository.findByEmail("khachhang@pinkycloud.com")).thenReturn(Optional.of(testUser));
+        when(orderRepository.existsByOrderCode(any())).thenReturn(false);
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            Order o = invocation.getArgument(0);
+            o.setId("order-uuid-banking");
+            return o;
+        });
+
+        cartService.addToCart(session, AddToCartRequestDTO.builder().productId("prod-uuid-01").quantity(2).build());
+
+        CheckoutRequestDTO checkoutRequest = CheckoutRequestDTO.builder()
+                .recipientName("Nguyễn Thu Hà")
+                .recipientPhone("0912345678")
+                .shippingAddress("12 Nguyễn Văn Bảo, Gò Vấp, TP.HCM")
+                .paymentMethod("banking")
+                .build();
+
+        OrderResponseDTO response = orderService.placeOrder(session, "khachhang@pinkycloud.com", checkoutRequest);
+
+        assertNotNull(response);
+        assertEquals("BANKING", response.getPaymentMethod());
+        assertEquals("UNPAID", response.getPaymentStatus());
+        assertEquals(new BigDecimal("600000"), response.getTotalAmount());
+        assertEquals(8, testProduct.getStockQuantity());
+        assertNull(session.getAttribute(CartService.CART_SESSION_KEY));
+        assertTrue(cartService.getCart(session).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Test 8: Checkout với phương thức thanh toán không hợp lệ phải ném IllegalArgumentException")
+    void testPlaceOrder_InvalidPaymentMethod_ThrowsException() {
+        when(productRepository.findByIdAndActiveTrue("prod-uuid-01")).thenReturn(Optional.of(testProduct));
+        when(userRepository.findByEmail("khachhang@pinkycloud.com")).thenReturn(Optional.of(testUser));
+
+        cartService.addToCart(session, AddToCartRequestDTO.builder().productId("prod-uuid-01").quantity(1).build());
+
+        CheckoutRequestDTO checkoutRequest = CheckoutRequestDTO.builder()
+                .recipientName("Nguyễn Thu Hà")
+                .recipientPhone("0912345678")
+                .shippingAddress("12 Nguyễn Văn Bảo, Gò Vấp, TP.HCM")
+                .paymentMethod("CRYPTO")
+                .build();
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                orderService.placeOrder(session, "khachhang@pinkycloud.com", checkoutRequest)
+        );
+
+        assertTrue(ex.getMessage().contains("Phương thức thanh toán không hợp lệ"));
+        verify(orderRepository, never()).save(any(Order.class));
+        assertFalse(cartService.getCart(session).isEmpty());
+    }
 }

@@ -4,55 +4,393 @@
       lang="vi">
 <main>
     <div class="container pd-wrapper">
-        <div class="pd-info-card" style="max-width: 520px; width: 100%; margin: 32px auto; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 28px; box-shadow: var(--pl-shadow-sm); text-align: center;">
-            <p th:if="${paymentTestMode}" style="margin:0 0 12px; color:var(--color-text-muted);">Môi trường kiểm thử thanh toán</p>
-            <h1 style="font-size: 1.35rem; color: var(--color-text-main); margin: 0 0 8px;">Quét mã VietQR để thanh toán</h1>
-            <p style="color: var(--color-text-muted); margin: 0 0 20px;">
-                Đơn hàng <strong th:text="${order.orderCode}">ORD26000001</strong>
-            </p>
 
-            <img th:src="${qrUrl}"
-                 th:alt="'Mã VietQR thanh toán đơn hàng ' + ${order.orderCode}"
-                 style="width: 280px; max-width: 100%; border: 1px solid var(--border-subtle); border-radius: 8px; background: #fff;"/>
+        <!-- Breadcrumbs -->
+        <div class="pd-breadcrumbs-bar">
+            <nav class="pl-breadcrumbs" aria-label="Breadcrumb">
+                <a th:href="@{/}">Trang chủ</a>
+                <span>&gt;</span>
+                <a th:href="@{/cart}">Giỏ hàng</a>
+                <span>&gt;</span>
+                <a th:href="@{/checkout}">Thanh toán</a>
+                <span>&gt;</span>
+                <span style="color: var(--color-text-main); font-weight: 600;">Quét mã QR</span>
+            </nav>
+        </div>
 
-            <div style="margin-top: 18px; text-align: left; background: var(--surface-bg); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 14px;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span>Ngân hàng:</span><strong th:text="${bankCode}">970436</strong>
+        <div class="qr-pay-card"
+             id="qrPaymentCard"
+             th:data-order-code="${order.orderCode}"
+             th:data-amount="${amountNumber}">
+
+            <!-- Header -->
+            <div class="qr-pay-header">
+                <div class="qr-pay-status-row">
+                    <span class="qr-status-pill" id="qrPaymentStatusPill">
+                        <i class="bi bi-clock" aria-hidden="true"></i>
+                        <span id="qrPaymentStatusText">Chờ thanh toán</span>
+                    </span>
+
+                    <div class="qr-countdown-box" id="qrCountdownBox" aria-live="polite">
+                        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                        <span>Hết hạn sau:</span>
+                        <span id="qrCountdownTimer">15:00</span>
+                    </div>
                 </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span>Số tài khoản:</span><strong th:text="${accountNumber}">Số tài khoản</strong>
+
+                <h1 class="qr-pay-title">Thanh Toán Chuyển Khoản QR</h1>
+                <p class="qr-pay-subtitle">
+                    Mở ứng dụng Ngân hàng hoặc Ví điện tử và quét mã VietQR bên dưới để thanh toán đơn hàng
+                    <strong th:text="${order.orderCode}">ORD26000001</strong>.
+                </p>
+            </div>
+
+            <!-- Expired Warning (Hidden until countdown reaches 00:00) -->
+            <div id="qrExpiredAlert" class="alert alert-danger" role="alert" style="display: none; margin-bottom: 16px;">
+                Phiên thanh toán QR đã hết hạn (15 phút). Nếu bạn đã chuyển khoản thành công, vui lòng bấm "Kiểm tra lại trạng thái" hoặc liên hệ hỗ trợ PinkyCloud.
+            </div>
+
+            <!-- VietQR Image -->
+            <div class="qr-image-frame">
+                <img id="qrCodeImage"
+                     class="qr-pay-image"
+                     th:src="${qrImageUrl}"
+                     th:alt="'Mã VietQR thanh toán đơn hàng ' + ${order.orderCode}"/>
+                <div id="qrImageFallbackNote" class="qr-image-caption" style="display: none; color: var(--pl-danger);">
+                    Không thể tải ảnh QR tự động. Bạn vẫn có thể chuyển khoản thủ công theo thông tin bên dưới.
                 </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-                    <span>Chủ tài khoản:</span><strong th:text="${accountName}">PINKYCLOUD</strong>
-                </div>
-                <div style="display:flex; justify-content:space-between;">
-                    <span>Số tiền:</span><strong th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                <div class="qr-image-caption">
+                    Mã QR đã bao gồm sẵn số tiền và nội dung chuyển khoản.
                 </div>
             </div>
 
-            <p id="paymentStatusText" style="margin: 16px 0 0; color: var(--color-text-muted);">Đang chờ xác nhận thanh toán...</p>
-            <a th:href="@{/checkout/success(orderCode=${order.orderCode})}" class="hero-secondary-btn" style="width:100%; justify-content:center; margin-top:14px;">Xem thông tin đơn hàng</a>
+            <!-- Bank Transfer Info -->
+            <div class="qr-transfer-info">
+                <div class="qr-info-row">
+                    <span class="qr-info-label">Ngân hàng</span>
+                    <span class="qr-info-value" th:text="${bankId}">MB</span>
+                </div>
+                <div class="qr-info-row">
+                    <span class="qr-info-label">Chủ tài khoản</span>
+                    <span class="qr-info-value" th:text="${accountName}">PINKYCLOUD COSMETIC</span>
+                </div>
+                <div class="qr-info-row">
+                    <span class="qr-info-label">Số tài khoản</span>
+                    <span class="qr-info-value-wrap">
+                        <span class="qr-info-value" id="qrAccountNo" th:text="${accountNo}">0123456789</span>
+                        <button type="button"
+                                class="qr-copy-btn"
+                                id="copyAccountBtn"
+                                th:data-copy-text="${accountNo}"
+                                aria-label="Sao chép số tài khoản">
+                            <i class="bi bi-copy" aria-hidden="true"></i>
+                            <span>Sao chép</span>
+                        </button>
+                    </span>
+                </div>
+                <div class="qr-info-row">
+                    <span class="qr-info-label">Số tiền cần chuyển</span>
+                    <span class="qr-info-value qr-amount-value"
+                          th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                </div>
+                <div class="qr-info-row">
+                    <span class="qr-info-label">Nội dung chuyển khoản</span>
+                    <span class="qr-info-value-wrap">
+                        <code class="qr-order-code-chip" id="qrTransferContent" th:text="${order.orderCode}">ORD26000001</code>
+                        <button type="button"
+                                class="qr-copy-btn"
+                                id="copyTransferBtn"
+                                th:data-copy-text="${order.orderCode}"
+                                aria-label="Sao chép nội dung chuyển khoản">
+                            <i class="bi bi-copy" aria-hidden="true"></i>
+                            <span>Sao chép</span>
+                        </button>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Polling Status Note -->
+            <div class="qr-polling-note" id="qrPollingNote">
+                Hệ thống đang tự động kiểm tra giao dịch mỗi 3 giây và sẽ chuyển trang ngay khi nhận được thanh toán.
+            </div>
+
+            <!-- Actions -->
+            <div class="qr-pay-actions">
+                <button th:if="${isDevMode}"
+                        type="button"
+                        id="simulatePaymentBtn"
+                        class="qr-dev-simulate-btn">
+                    Giả lập đã chuyển khoản
+                </button>
+
+                <button type="button"
+                        id="manualRecheckBtn"
+                        class="hero-secondary-btn"
+                        style="width: 100%; justify-content: center;">
+                    Kiểm tra lại trạng thái
+                </button>
+
+                <a th:href="@{/san-pham}"
+                   class="hero-secondary-btn"
+                   style="width: 100%; justify-content: center;">
+                    &larr; Tiếp tục mua sắm
+                </a>
+            </div>
         </div>
     </div>
 
     <script th:inline="javascript">
         (function () {
-            const orderCode = /*[[${order.orderCode}]]*/ 'ORD26000001';
-            const statusUrl = '/api/payment/status/' + encodeURIComponent(orderCode);
-            const timer = window.setInterval(async function () {
-                try {
-                    const response = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
-                    if (!response.ok) return;
-                    const result = await response.json();
-                    if (result.paid || result.paymentStatus === 'PAID') {
-                        window.clearInterval(timer);
-                        document.getElementById('paymentStatusText').textContent = 'Thanh toán thành công. Đang chuyển trang...';
-                        window.location.href = '/checkout/success?orderCode=' + encodeURIComponent(orderCode);
+            const cardEl = document.getElementById('qrPaymentCard');
+            if (!cardEl) return;
+
+            const orderCode = cardEl.getAttribute('data-order-code') || '';
+            const amountValue = Number(cardEl.getAttribute('data-amount') || '0');
+            const successUrl = '/checkout/success?orderCode=' + encodeURIComponent(orderCode);
+            const statusEndpoint = '/api/payment/status/' + encodeURIComponent(orderCode);
+            const webhookEndpoint = '/api/payment/webhook';
+
+            const qrImg = document.getElementById('qrCodeImage');
+            const qrFallback = document.getElementById('qrImageFallbackNote');
+            if (qrImg && qrFallback) {
+                qrImg.addEventListener('error', function () {
+                    qrFallback.style.display = 'block';
+                });
+            }
+
+            function copyTextToClipboard(text, btnEl, labelDesc) {
+                if (!text) return;
+                const onSuccess = () => {
+                    const labelSpan = btnEl.querySelector('span');
+                    if (labelSpan) {
+                        const original = labelSpan.textContent;
+                        labelSpan.textContent = 'Đã sao chép';
+                        setTimeout(() => {
+                            labelSpan.textContent = original;
+                        }, 1800);
                     }
-                } catch (e) {
-                    // Keep polling; a transient network error should not stop payment confirmation.
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Đã sao chép', 'Đã sao chép ' + labelDesc + ': ' + text, 'success', 2200);
+                    }
+                };
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+                } else {
+                    fallbackCopy(text, onSuccess);
                 }
-            }, 3000);
+            }
+
+            function fallbackCopy(text, onSuccess) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'absolute';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    onSuccess();
+                } finally {
+                    document.body.removeChild(ta);
+                }
+            }
+
+            const copyTransferBtn = document.getElementById('copyTransferBtn');
+            if (copyTransferBtn) {
+                copyTransferBtn.addEventListener('click', function () {
+                    copyTextToClipboard(this.getAttribute('data-copy-text'), this, 'nội dung chuyển khoản');
+                });
+            }
+
+            const copyAccountBtn = document.getElementById('copyAccountBtn');
+            if (copyAccountBtn) {
+                copyAccountBtn.addEventListener('click', function () {
+                    copyTextToClipboard(this.getAttribute('data-copy-text'), this, 'số tài khoản');
+                });
+            }
+
+            // 15-minute Countdown Timer (persisted per orderCode in sessionStorage)
+            const COUNTDOWN_SECONDS = 15 * 60;
+            const storageKey = 'pinky_qr_deadline_' + orderCode;
+            let deadlineMs = 0;
+            try {
+                const saved = sessionStorage.getItem(storageKey);
+                if (saved && !Number.isNaN(Number(saved))) {
+                    deadlineMs = Number(saved);
+                } else {
+                    deadlineMs = Date.now() + COUNTDOWN_SECONDS * 1000;
+                    sessionStorage.setItem(storageKey, String(deadlineMs));
+                }
+            } catch (e) {
+                deadlineMs = Date.now() + COUNTDOWN_SECONDS * 1000;
+            }
+
+            const timerTextEl = document.getElementById('qrCountdownTimer');
+            const countdownBoxEl = document.getElementById('qrCountdownBox');
+            const expiredAlertEl = document.getElementById('qrExpiredAlert');
+            const statusPillEl = document.getElementById('qrPaymentStatusPill');
+            const statusTextEl = document.getElementById('qrPaymentStatusText');
+            const pollingNoteEl = document.getElementById('qrPollingNote');
+
+            let pollingIntervalId = null;
+            let countdownIntervalId = null;
+            let isPaidRedirecting = false;
+            let isExpired = false;
+
+            function formatMMSS(totalSeconds) {
+                const mins = Math.floor(totalSeconds / 60);
+                const secs = totalSeconds % 60;
+                return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }
+
+            function handleExpiredState() {
+                if (isExpired || isPaidRedirecting) return;
+                isExpired = true;
+                if (pollingIntervalId) {
+                    clearInterval(pollingIntervalId);
+                    pollingIntervalId = null;
+                }
+                if (countdownIntervalId) {
+                    clearInterval(countdownIntervalId);
+                    countdownIntervalId = null;
+                }
+                if (timerTextEl) timerTextEl.textContent = '00:00';
+                if (countdownBoxEl) countdownBoxEl.classList.add('qr-countdown-box--warning');
+                if (expiredAlertEl) expiredAlertEl.style.display = 'block';
+                if (statusPillEl) statusPillEl.classList.add('qr-status-pill--expired');
+                if (statusTextEl) statusTextEl.textContent = 'Hết thời gian chờ';
+                if (pollingNoteEl) {
+                    pollingNoteEl.textContent = 'Tự động kiểm tra đã tạm dừng do hết 15 phút. Bấm "Kiểm tra lại trạng thái" nếu bạn đã chuyển khoản.';
+                }
+            }
+
+            function updateCountdown() {
+                const remainingSec = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+                if (timerTextEl) {
+                    timerTextEl.textContent = formatMMSS(remainingSec);
+                }
+                if (remainingSec <= 60 && countdownBoxEl) {
+                    countdownBoxEl.classList.add('qr-countdown-box--warning');
+                }
+                if (remainingSec <= 0) {
+                    handleExpiredState();
+                }
+            }
+
+            updateCountdown();
+            countdownIntervalId = setInterval(updateCountdown, 1000);
+
+            // Polling GET /api/payment/status/{orderCode} every 3 seconds
+            async function pollPaymentStatus(isManual = false) {
+                if (!orderCode || isPaidRedirecting) return;
+                try {
+                    const response = await fetch(statusEndpoint, {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'include',
+                        cache: 'no-store'
+                    });
+
+                    if (!response.ok) {
+                        if (isManual && typeof window.showToast === 'function') {
+                            window.showToast('Chưa thể kiểm tra', 'API kiểm tra trạng thái thanh toán chưa sẵn sàng (HTTP ' + response.status + ').', 'warning');
+                        }
+                        return;
+                    }
+
+                    const data = await response.json();
+                    if (data && String(data.paymentStatus).toUpperCase() === 'PAID') {
+                        isPaidRedirecting = true;
+                        if (pollingIntervalId) clearInterval(pollingIntervalId);
+                        if (countdownIntervalId) clearInterval(countdownIntervalId);
+                        try {
+                            sessionStorage.removeItem(storageKey);
+                        } catch (e) {
+                            // Ignore storage cleanup error
+                        }
+                        if (statusPillEl) {
+                            statusPillEl.classList.remove('qr-status-pill--expired');
+                            statusPillEl.classList.add('qr-status-pill--paid');
+                        }
+                        if (statusTextEl) statusTextEl.textContent = 'Đã thanh toán';
+                        if (pollingNoteEl) pollingNoteEl.textContent = 'Thanh toán đã được xác nhận! Đang chuyển sang trang hoàn tất...';
+                        window.location.href = successUrl;
+                    } else if (isManual && typeof window.showToast === 'function') {
+                        window.showToast('Chưa ghi nhận thanh toán', 'Hệ thống vẫn đang chờ giao dịch cho đơn hàng ' + orderCode + '.', 'warning');
+                    }
+                } catch (err) {
+                    if (isManual && typeof window.showToast === 'function') {
+                        window.showToast('Lỗi kết nối', 'Không thể kết nối máy chủ để kiểm tra thanh toán.', 'error');
+                    }
+                }
+            }
+
+            if (!isExpired) {
+                pollingIntervalId = setInterval(() => pollPaymentStatus(false), 3000);
+            }
+
+            const manualRecheckBtn = document.getElementById('manualRecheckBtn');
+            if (manualRecheckBtn) {
+                manualRecheckBtn.addEventListener('click', function () {
+                    pollPaymentStatus(true);
+                });
+            }
+
+            // Dev-only simulated webhook payment
+            const simulateBtn = document.getElementById('simulatePaymentBtn');
+            if (simulateBtn) {
+                simulateBtn.addEventListener('click', async function () {
+                    if (isPaidRedirecting) return;
+                    const originalText = simulateBtn.textContent;
+                    simulateBtn.disabled = true;
+                    simulateBtn.textContent = 'Đang gửi giả lập...';
+
+                    try {
+                        const payload = {
+                            gateway: 'MBBank',
+                            transferType: 'in',
+                            transferAmount: amountValue,
+                            amount: amountValue,
+                            content: orderCode,
+                            description: 'Thanh toan don hang ' + orderCode,
+                            orderCode: orderCode,
+                            referenceCode: 'DEV-SIM-' + Date.now()
+                        };
+
+                        const response = await fetch(webhookEndpoint, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (response.ok) {
+                            if (typeof window.showToast === 'function') {
+                                window.showToast('Giả lập thành công', 'Đã gửi webhook thanh toán cho đơn ' + orderCode + '.', 'success');
+                            }
+                            await pollPaymentStatus(false);
+                        } else {
+                            if (typeof window.showToast === 'function') {
+                                window.showToast('Không thể giả lập', 'Webhook trả về mã lỗi HTTP ' + response.status + '.', 'error');
+                            }
+                        }
+                    } catch (err) {
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('Lỗi kết nối', 'Không thể gọi API giả lập webhook thanh toán.', 'error');
+                        }
+                    } finally {
+                        if (!isPaidRedirecting) {
+                            simulateBtn.disabled = false;
+                            simulateBtn.textContent = originalText;
+                        }
+                    }
+                });
+            }
         })();
     </script>
 </main>

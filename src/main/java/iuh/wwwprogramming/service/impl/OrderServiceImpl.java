@@ -447,6 +447,13 @@ public class OrderServiceImpl implements OrderService {
             orderItems.add(detail);
         }
 
+        String paymentMethod = request.getPaymentMethod() != null
+                ? request.getPaymentMethod().trim().toUpperCase(Locale.ROOT)
+                : "COD";
+        if (!"COD".equals(paymentMethod) && !"BANKING".equals(paymentMethod)) {
+            throw new IllegalArgumentException("Phương thức thanh toán không hợp lệ: " + request.getPaymentMethod());
+        }
+
         String orderCode = generateUniqueOrderCode();
 
         // ĐÃ FIX: Chuyển các thuộc tính về chuẩn Entity của V1
@@ -457,7 +464,7 @@ public class OrderServiceImpl implements OrderService {
                 .customerPhone(request.getRecipientPhone().trim())
                 .shippingAddress(request.getShippingAddress().trim())
                 .note(request.getNote() != null ? request.getNote().trim() : null)
-                .paymentMethod(request.getPaymentMethod())
+                .paymentMethod(paymentMethod)
                 .paymentStatus("UNPAID")
                 .totalAmount(computedTotal)
                 .status(OrderStatus.PENDING) // Ép kiểu Enum
