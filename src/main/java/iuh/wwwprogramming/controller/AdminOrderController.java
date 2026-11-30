@@ -138,21 +138,6 @@ public class AdminOrderController {
         return "redirect:/admin/orders/" + trimmedId;
     }
 
-    @PostMapping("/{orderId}/items/{itemId}/quantity")
-    public String updateOrderItemQuantity(
-            @PathVariable("orderId") String orderId,
-            @PathVariable("itemId") String itemId,
-            @RequestParam("quantity") int quantity,
-            RedirectAttributes redirectAttributes) {
-        try {
-            orderService.updateOrderItemQuantity(orderId, itemId, quantity);
-            redirectAttributes.addFlashAttribute("successMessage", "Số lượng sản phẩm và tổng tiền đơn hàng đã được cập nhật.");
-        } catch (OrderNotFoundException | InvalidOrderStatusException | IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-        }
-        return "redirect:/admin/orders/" + orderId;
-    }
-
     @PostMapping("/{id}/payment/confirm")
     public String confirmPaymentReceived(
             @PathVariable("id") String id,

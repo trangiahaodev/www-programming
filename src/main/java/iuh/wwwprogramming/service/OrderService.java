@@ -37,8 +37,6 @@ public interface OrderService {
 
     OrderDetailResponseDTO cancelOrder(String orderId);
 
-    OrderDetailResponseDTO updateOrderItemQuantity(String orderId, String itemId, int quantity);
-
     OrderDetailResponseDTO markOrderAsPaid(String orderCode, BigDecimal paidAmount);
 
     OrderDetailResponseDTO confirmPaymentReceived(String orderId);

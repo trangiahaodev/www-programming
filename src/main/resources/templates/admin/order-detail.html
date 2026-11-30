@@ -193,21 +193,7 @@
                         </td>
                         <td class="order-table-item-price cell-right"
                             th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">450,000 đ</td>
-                        <td class="cell-center">
-                            <form th:action="@{/admin/orders/{orderId}/items/{itemId}/quantity(orderId=${order.id}, itemId=${item.id})}"
-                                  method="post"
-                                  style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                                <input type="number"
-                                       name="quantity"
-                                       th:value="${item.quantity != null ? item.quantity : 1}"
-                                       min="1"
-                                       max="999"
-                                       class="form-control"
-                                       style="width: 68px; height: 36px; padding: 0 8px; text-align: center;"
-                                       th:aria-label="'Cập nhật số lượng ' + ${item.productName}">
-                                <button type="submit" class="btn btn-primary" style="height: 36px; padding: 0 12px;">Cập nhật</button>
-                            </form>
-                        </td>
+                        <td class="cell-center" th:text="${item.quantity != null ? item.quantity : 0}">1</td>
                         <td class="order-table-item-subtotal cell-right"
                             th:text="${#numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')} + ' đ'">450,000 đ</td>
                     </tr>
