@@ -715,14 +715,14 @@ button {
 }
 
 .bar-chart {
-    height: 210px;
+    height: 230px;
+    justify-content: space-around;
+    gap: 20px;
+    padding: 16px 24px 12px;
     min-width: max-content;
     display: flex;
     align-items: flex-end;
-    justify-content: flex-start;
-    gap: 14px;
     border-bottom: 1px solid var(--color-border-dark);
-    padding: 0 20px;
 }
 
 .bar-column {
@@ -1188,7 +1188,7 @@ textarea.form-control {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 2px;
+    gap: var(--space-3);
     width: 100%;
 }
 
@@ -1201,13 +1201,13 @@ textarea.form-control {
 .filter-grid .order-date-range {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-2);
 }
 
 .filter-grid .order-filter-actions {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-2);
 }
 
 .search-form {
@@ -1295,7 +1295,8 @@ textarea.form-control {
 }
 
 .filter-date {
-    min-width: 170px;
+    width: 138px;
+    min-width: 130px;
     background-image: none;
     padding-right: 12px;
 }
@@ -1376,6 +1377,8 @@ tbody tr:last-child td {
     font-weight: 600;
     border: var(--border-width) solid transparent;
     line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .status-badge .dot {
@@ -1889,4 +1892,371 @@ tbody tr:last-child td {
     display: flex;
     justify-content: flex-end;
     gap: var(--space-2);
+}
+
+/* =========================================================================
+ * 17. UNIFIED ADMIN COMPONENTS (TOOLBARS, BADGES, MODALS, EMPTY STATES)
+ * ========================================================================= */
+
+/* Unified Toolbar Controls (Products, Categories, Orders, Users) */
+.filter-controls-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    flex: 1;
+    min-width: 0;
+}
+
+.filter-controls-group .search-input-wrapper,
+.order-search-input-wrapper {
+    flex: 1 1 240px;
+    min-width: 220px;
+    max-width: 360px;
+}
+
+.order-filter-error {
+    flex-basis: 100%;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-danger);
+    margin-top: 2px;
+}
+
+.date-separator {
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+/* Unified Buttons & Icon Actions */
+.btn-outline {
+    background-color: var(--color-white);
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+}
+
+.btn-outline:hover {
+    background-color: var(--color-surface-subtle);
+    border-color: var(--color-border-dark);
+}
+
+.btn-icon-danger:hover {
+    background-color: var(--color-danger-bg);
+    border-color: var(--color-danger-border);
+    color: var(--color-danger);
+}
+
+/* Unified Badges (Prevent 2-line wrapping everywhere) */
+.badge,
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-base);
+    font-size: 12px;
+    font-weight: 600;
+    border: var(--border-width) solid transparent;
+    line-height: 1.25;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.stock-badge-ok {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-color: var(--color-success-border);
+}
+.stock-badge-ok .dot { background-color: var(--color-success); }
+
+.stock-badge-low {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border-color: var(--color-warning-border);
+}
+.stock-badge-low .dot { background-color: var(--color-warning); }
+
+.stock-badge-out {
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border-color: var(--color-danger-border);
+}
+.stock-badge-out .dot { background-color: var(--color-danger); }
+
+.category-tag-badge,
+.count-badge,
+.product-code-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: var(--radius-base);
+    font-size: 12.5px;
+    font-weight: 500;
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
+    border: var(--border-width) solid var(--color-border);
+    white-space: nowrap;
+}
+
+.product-code-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+/* Code link in Orders matches .col-code */
+.order-code-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--color-primary);
+    background-color: var(--color-primary-light);
+    border: var(--border-width) solid var(--color-primary-border);
+    padding: 4px 8px;
+    border-radius: var(--radius-base);
+    display: inline-block;
+    white-space: nowrap;
+    transition: var(--transition-fast);
+}
+.order-code-link:hover {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
+    text-decoration: none;
+}
+
+/* Table Text Helpers */
+.product-name-title,
+.category-name-cell {
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.category-desc {
+    max-width: 380px;
+    color: var(--color-text-secondary);
+}
+
+.product-price-display {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.date-cell {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.cell-center { text-align: center; }
+.cell-right { text-align: right; font-variant-numeric: tabular-nums; }
+.cell-stt { text-align: center; color: var(--color-text-muted); font-weight: 600; }
+
+/* Header & Order Detail Helpers */
+.order-title-row,
+.order-detail-title-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.order-detail-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+}
+
+.order-total-badge {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
+    border-color: var(--color-border);
+    font-size: 12.5px;
+}
+
+.order-items-title-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: var(--space-4);
+}
+
+.order-items-title { font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
+.order-items-count { font-size: 13px; color: var(--color-text-secondary); }
+.order-info-value-highlight { font-weight: 600; color: var(--color-text-primary); }
+.order-info-value-link { color: var(--color-primary); font-weight: 600; }
+.order-info-value-link:hover { text-decoration: underline; }
+.order-info-note { color: var(--color-text-secondary); }
+.alert-content { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-12) var(--space-6);
+    gap: var(--space-3);
+}
+
+.empty-state-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-base);
+    background-color: var(--color-surface-subtle);
+    border: var(--border-width) solid var(--color-border);
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-state-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.empty-state-text {
+    font-size: 13.5px;
+    color: var(--color-text-secondary);
+    max-width: 420px;
+}
+
+/* Delete Confirmation Modal (Categories & Products) */
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-6);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.modal-icon-danger {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-base);
+    background-color: var(--color-danger-bg);
+    border: var(--border-width) solid var(--color-danger-border);
+    color: var(--color-danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.modal-title { font-size: 16px; font-weight: 700; color: var(--color-text-primary); }
+.modal-subtitle { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+
+.modal-body {
+    padding: var(--space-5) var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.delete-target-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 10px 14px;
+    background-color: var(--color-surface-subtle);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-base);
+}
+
+.target-name { font-weight: 600; color: var(--color-text-primary); }
+.target-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.warning-note {
+    font-size: 12.5px;
+    color: var(--color-warning-text);
+    background-color: var(--color-warning-bg);
+    border: var(--border-width) solid var(--color-warning-border);
+    border-radius: var(--radius-base);
+    padding: 10px 12px;
+}
+
+.modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-6);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+/* Form Helpers (Categories & Products) */
+.form-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.char-counter,
+.form-help-text {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+}
+
+.checkbox-card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: 12px 14px;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-base);
+    background-color: var(--color-white);
+    cursor: pointer;
+}
+
+.checkbox-card input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+.checkbox-card-content { display: flex; flex-direction: column; gap: 2px; }
+.checkbox-card-title { font-size: 14px; font-weight: 600; color: var(--color-text-primary); }
+.checkbox-card-desc { font-size: 12.5px; color: var(--color-text-secondary); }
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+}
+
+/* Flat Analytics Polish (No Gradients, Clean Toolbar Gap) */
+.analytics-filter-form { gap: var(--space-2); }
+.ai-metric-card { background: var(--color-white); border-color: var(--color-border); }
+.ai-metric-card.accent { background: var(--color-primary-light); border-color: var(--color-primary-border); }
+
+/* Accessibility helper (visually hidden text for icon buttons) */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }

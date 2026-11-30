@@ -32,6 +32,7 @@
    Auth Centered Floating Card
    -------------------------------------------------------------------------- */
 .account-panel {
+    width: min(440px, calc(100% - 32px));
     max-width: 440px;
     margin: 48px auto;
     background: var(--surface-card);
@@ -81,6 +82,11 @@
 }
 .account-error:empty {
     display: none;
+}
+
+.account-status,
+.account-error {
+    overflow-wrap: break-word;
 }
 
 /* Field Level Error */
@@ -307,6 +313,19 @@
 @media (max-width: 600px) {
     .account-panel {
         margin: 24px 16px;
+        padding: 24px 20px;
+    }
+    .users-page {
+        padding: 12px;
+    }
+    .users-search input {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .account-panel {
+        margin: 24px auto;
         padding: 24px 20px;
     }
     .users-page {

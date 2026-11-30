@@ -9,6 +9,8 @@
         <div>
             <nav class="breadcrumb" aria-label="Breadcrumb">
                 <a th:href="@{/admin}">Trang chủ</a><span>/</span>
+                <span>Quản lý bán hàng</span>
+                <span>/</span>
                 <span class="breadcrumb-current">Thống kê theo đơn hàng</span>
             </nav>
             <h1 class="page-title">Thống kê theo đơn hàng</h1>
@@ -19,7 +21,7 @@
     <section class="card analytics-dashboard-card">
         <div class="analytics-dashboard-toolbar">
             <div>
-                <h2 class="card-title">Thống kê theo đơn hàng</h2>
+                <h2 class="card-title">Top sản phẩm bán chạy</h2>
                 <p class="card-subtitle">Top <span th:text="${limit}">5</span> sản phẩm bán chạy, không tính đơn đã hủy</p>
             </div>
             <form class="analytics-filter-form" method="get" th:action="@{/admin/order-statistics}">

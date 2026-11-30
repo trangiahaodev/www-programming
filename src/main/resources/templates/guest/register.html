@@ -15,8 +15,8 @@
             <div class="account-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
         </div>
         <div class="account-field">
-            <label for="password">Mật khẩu (ít nhất 8 ký tự)</label>
-            <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Tối thiểu 8 ký tự" required>
+            <label for="password">Mật khẩu (ít nhất 6 ký tự)</label>
+            <input type="password" id="password" name="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="Tối thiểu 6 ký tự" required>
             <div class="account-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
             <div class="account-error" th:if="${#fields.hasErrors('passwordWithinLimit')}" th:errors="*{passwordWithinLimit}"></div>
         </div>
