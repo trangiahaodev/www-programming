@@ -1099,10 +1099,14 @@
 
 
                 let adviceText = null;
+                const clickCount = state.clickCount || 0;
+                const dwellTimeSeconds = state.totalDwellSeconds || 0;
+                const lastProductName = state.lastProductName || (Array.isArray(state.viewedProducts) && state.viewedProducts.length > 0 ? state.viewedProducts[0] : '');
+                const quickAdviceEndpoint = `/api/tracking/ai-advice-quick?clickCount=${encodeURIComponent(clickCount)}&dwellTimeSeconds=${encodeURIComponent(dwellTimeSeconds)}&lastProductName=${encodeURIComponent(lastProductName)}`;
 
-                // 1. Endpoint chính: Context-rich AI consultation theo session logs & top bán chạy
+                // Gemini-backed endpoint is primary for the customer UI.
                 try {
-                    const res = await fetch('/api/tracking/ai-advice', {
+                    const quickRes = await fetch(quickAdviceEndpoint, {
                         method: 'GET',
                         headers: {
                             'Accept': 'application/json;charset=UTF-8',
@@ -1110,27 +1114,20 @@
                         },
                         credentials: 'include'
                     });
-                    if (res.ok && res.status === 200) {
-                        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-                        if (contentType.includes('application/json')) {
-                            const data = await res.json();
-                            if (data && data.advice) {
-                                adviceText = data.advice;
-                            }
+                    if (quickRes.ok && quickRes.status === 200) {
+                        const quickData = await quickRes.json();
+                        if (quickData && quickData.advice) {
+                            adviceText = quickData.advice;
                         }
                     }
-                } catch (err) {
-                    console.warn('Lỗi khi gọi /api/tracking/ai-advice:', err);
+                } catch (quickErr) {
+                    console.warn('Quick AI advice endpoint unavailable:', quickErr);
                 }
-                // 2. Endpoint phụ / fallback: Quick query param advice nếu endpoint chính chưa có kết quả
-                if (!adviceText) {
-                    const clickCount = state.clickCount || 0;
-                    const dwellTimeSeconds = state.totalDwellSeconds || 0;
-                    const lastProductName = state.lastProductName || (Array.isArray(state.viewedProducts) && state.viewedProducts.length > 0 ? state.viewedProducts[0] : '');
-                    const quickAdviceEndpoint = `/api/tracking/ai-advice-quick?clickCount=${encodeURIComponent(clickCount)}&dwellTimeSeconds=${encodeURIComponent(dwellTimeSeconds)}&lastProductName=${encodeURIComponent(lastProductName)}`;
 
+                // Keep the session endpoint as a compatibility fallback.
+                if (!adviceText) {
                     try {
-                        const fbRes = await fetch(quickAdviceEndpoint, {
+                        const sessionRes = await fetch('/api/tracking/ai-advice', {
                             method: 'GET',
                             headers: {
                                 'Accept': 'application/json;charset=UTF-8',
@@ -1138,14 +1135,14 @@
                             },
                             credentials: 'include'
                         });
-                        if (fbRes.ok && fbRes.status === 200) {
-                            const fbData = await fbRes.json();
-                            if (fbData && fbData.advice) {
-                                adviceText = fbData.advice;
+                        if (sessionRes.ok && sessionRes.status === 200) {
+                            const sessionData = await sessionRes.json();
+                            if (sessionData && sessionData.advice) {
+                                adviceText = sessionData.advice;
                             }
                         }
-                    } catch (fbErr) {
-                        console.warn('Fallback /api/tracking/ai-advice-quick không khả dụng:', fbErr);
+                    } catch (sessionErr) {
+                        console.warn('Session AI advice endpoint unavailable:', sessionErr);
                     }
                 }
 
