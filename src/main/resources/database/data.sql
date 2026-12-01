@@ -470,28 +470,7 @@ INSERT INTO `news_articles` (`slug`, `title`, `excerpt`, `content`, `published_d
 ON DUPLICATE KEY UPDATE `title` = VALUES(`title`), `views_count` = VALUES(`views_count`), `is_deleted` = VALUES(`is_deleted`);
 
 -- -----------------------------------------------------------------------------
--- 9. Table: offices & office_perks
--- Surrogate Key (id): Chuẩn UUID 36 ký tự tiền tố 60000000-...
--- Foreign Key (office_id): Trỏ chính xác tới offices(id) chuẩn UUID 36 ký tự
--- -----------------------------------------------------------------------------
-INSERT INTO `offices` (`id`, `title`, `address`, `description`, `city`, `phone`, `email`, `working_hours`, `support_type`, `coupon`, `image`, `active`, `is_deleted`) VALUES
-('60000000-0000-0000-0000-000000000001', 'Showroom PinkyCloud Gò Vấp - TP.HCM', '12 Nguyễn Văn Bảo, Phường 4, Quận Gò Vấp, TP. Hồ Chí Minh', 'Showroom flagship trải nghiệm mỹ phẩm cao cấp với công nghệ soi da AI độc quyền.', 'Hồ Chí Minh', '028 3894 0390', 'govap@pinkycloud.com', '08:30 - 21:30', 'Tư vấn trực tiếp & Đổi trả', 'PINKYHCM10', '/IMG/news04.png', TRUE, FALSE),
-('60000000-0000-0000-0000-000000000002', 'Showroom PinkyCloud Hoàn Kiếm - Hà Nội', '45 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội', 'Không gian mua sắm mỹ phẩm chính hãng tại trung tâm thủ đô.', 'Hà Nội', '024 3936 8888', 'hanoi@pinkycloud.com', '09:00 - 22:00', 'Tư vấn trực tiếp & Giao hỏa tốc', 'PINKYHN10', '/IMG/news05.png', TRUE, FALSE),
-('60000000-0000-0000-0000-000000000003', 'Showroom PinkyCloud Hải Châu - Đà Nẵng', '102 Bạch Đằng, Quận Hải Châu, Đà Nẵng', 'Chi nhánh phục vụ khách hàng khu vực miền Trung với đầy đủ các thương hiệu hàng đầu.', 'Đà Nẵng', '0236 388 9999', 'danang@pinkycloud.com', '08:30 - 21:30', 'Tư vấn trực tiếp', 'PINKYDN10', '/IMG/news06.png', TRUE, FALSE)
-ON DUPLICATE KEY UPDATE `title` = VALUES(`title`), `address` = VALUES(`address`), `is_deleted` = VALUES(`is_deleted`);
-
-INSERT INTO `office_perks` (`office_id`, `perk`) VALUES
-('60000000-0000-0000-0000-000000000001', 'Soi da AI và tư vấn phác đồ miễn phí'),
-('60000000-0000-0000-0000-000000000001', 'Khu vực thử nghiệm test mỹ phẩm chuyên sâu'),
-('60000000-0000-0000-0000-000000000001', 'Bãi đỗ xe ô tô và xe máy rộng rãi'),
-('60000000-0000-0000-0000-000000000002', 'Soi da AI và tư vấn phác đồ miễn phí'),
-('60000000-0000-0000-0000-000000000002', 'Dịch vụ trang điểm nhanh trước sự kiện'),
-('60000000-0000-0000-0000-000000000002', 'Giao hàng hỏa tốc nội thành trong 2 giờ'),
-('60000000-0000-0000-0000-000000000003', 'Tư vấn viên da liễu túc trực hỗ trợ'),
-('60000000-0000-0000-0000-000000000003', 'Không gian trải nghiệm sang trọng và thân thiện');
-
--- -----------------------------------------------------------------------------
--- 10. Table: vouchers
+-- 9. Table: vouchers
 -- -----------------------------------------------------------------------------
 INSERT INTO `vouchers` (`code`, `title`, `detail`, `status`, `accent`, `discount_percent`, `discount_amount`, `min_order_amount`, `usage_limit`, `used_count`, `target_audience`, `badge_text`, `priority`, `active`, `is_deleted`, `created_at`, `updated_at`) VALUES
 ('WELCOME10', 'Giảm 10% Cho Đơn Hàng Đầu Tiên', 'Áp dụng cho mọi khách hàng mới đăng ký tài khoản tại PinkyCloud', 'active', 'linear-gradient(135deg, #fff1f5 0%, #ffd6e3 100%)', 10, NULL, 100000.00, 1000, 15, 'NEW_CUSTOMER', 'KHÁCH MỚI', 90, TRUE, FALSE, NOW(6), NOW(6)),

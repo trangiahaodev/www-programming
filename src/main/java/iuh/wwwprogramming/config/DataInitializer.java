@@ -44,7 +44,6 @@ public class DataInitializer implements CommandLineRunner {
     // TỪ V2: Thêm các Repository cho tính năng mới
     private final NewsArticleRepository newsArticleRepository;
     private final VoucherRepository voucherRepository;
-    private final OfficeRepository officeRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -57,7 +56,6 @@ public class DataInitializer implements CommandLineRunner {
         seedOrders();
         seedNewsArticles();
         seedVouchers();
-        seedOffices();
     }
 
     // =========================================================================
@@ -379,62 +377,6 @@ public class DataInitializer implements CommandLineRunner {
             }
         } catch (Exception e) {
             log.error("Lỗi khi nạp voucher từ data/vouchers.json: ", e);
-        }
-    }
-
-    // =========================================================================
-    // 6. TỪ V2: Nạp Hệ thống Chi Nhánh / Showrooms (từ data/offices.json)
-    // =========================================================================
-    private void seedOffices() {
-        try {
-            if (officeRepository.count() > 0) {
-                log.info("Dữ liệu chi nhánh đã tồn tại ({}), bỏ qua bước seed.", officeRepository.count());
-                return;
-            }
-
-            ClassPathResource resource = new ClassPathResource("data/offices.json");
-            if (!resource.exists()) {
-                log.warn("Không tìm thấy file data/offices.json trên classpath.");
-                return;
-            }
-
-            try (InputStream is = resource.getInputStream();
-                 java.io.Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-                JsonNode root = objectMapper.readTree(reader);
-                if (root.isArray()) {
-                    int seededOfficeCount = 0;
-                    for (JsonNode node : root) {
-                        List<String> perks = new ArrayList<>();
-                        if (node.has("perks") && node.get("perks").isArray()) {
-                            for (JsonNode p : node.get("perks")) {
-                                perks.add(p.asText());
-                            }
-                        }
-
-                        Office office = Office.builder()
-                                .title(node.has("title") ? node.get("title").asText() : "")
-                                .address(node.has("address") ? node.get("address").asText() : "")
-                                .description(node.has("description") ? node.get("description").asText() : "")
-                                .city(node.has("city") ? node.get("city").asText() : "")
-                                .phone(node.has("phone") ? node.get("phone").asText() : "")
-                                .email(node.has("email") ? node.get("email").asText() : "")
-                                .workingHours(node.has("workingHours") ? node.get("workingHours").asText() : "")
-                                .supportType(node.has("supportType") ? node.get("supportType").asText() : "")
-                                .coupon(node.has("coupon") ? node.get("coupon").asText() : "")
-                                .image(node.has("image") ? node.get("image").asText() : "")
-                                .active(node.has("active") ? node.get("active").asBoolean() : true)
-                                .isDeleted(false)
-                                .perks(perks)
-                                .build();
-
-                        officeRepository.save(office);
-                        seededOfficeCount++;
-                    }
-                    log.info("Initialized {} showrooms/offices from JSON.", seededOfficeCount);
-                }
-            }
-        } catch (Exception e) {
-            log.error("Lỗi khi nạp dữ liệu chi nhánh từ data/offices.json: ", e);
         }
     }
 }

@@ -9,8 +9,6 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- Drop tables in reverse order of dependency
-DROP TABLE IF EXISTS `office_perks`;
-DROP TABLE IF EXISTS `offices`;
 DROP TABLE IF EXISTS `user_activity_logs`;
 DROP TABLE IF EXISTS `order_items`;
 DROP TABLE IF EXISTS `orders`;
@@ -120,6 +118,7 @@ CREATE TABLE `orders` (
     `id` VARCHAR(36) NOT NULL PRIMARY KEY,
     `order_code` VARCHAR(20) NOT NULL UNIQUE,
     `user_id` VARCHAR(36) NULL,
+    `voucher_id` BIGINT NULL,
     `customer_name` VARCHAR(150) NOT NULL,
     `customer_phone` VARCHAR(20) NOT NULL,
     `shipping_address` VARCHAR(255) NOT NULL,
@@ -134,6 +133,7 @@ CREATE TABLE `orders` (
     INDEX `idx_orders_code` (`order_code`),
     INDEX `idx_orders_status` (`status`),
     INDEX `idx_orders_created_at` (`created_at`),
+    INDEX `idx_orders_voucher_id` (`voucher_id`),
     INDEX `idx_orders_is_deleted` (`is_deleted`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -193,6 +193,7 @@ CREATE TABLE `news_articles` (
     `published_date` VARCHAR(30) NULL,
     `category` VARCHAR(100) NULL,
     `author` VARCHAR(100) NULL,
+    `author_id` VARCHAR(36) NULL,
     `author_role` VARCHAR(100) NULL,
     `read_time` VARCHAR(30) NULL,
     `image_url` VARCHAR(255) NULL,
@@ -207,42 +208,12 @@ CREATE TABLE `news_articles` (
     INDEX `idx_articles_slug` (`slug`),
     INDEX `idx_articles_category` (`category`),
     INDEX `idx_articles_active` (`active`),
+    INDEX `idx_articles_author_id` (`author_id`),
     INDEX `idx_articles_is_deleted` (`is_deleted`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
--- 9. Table: offices (Hệ thống chi nhánh / showroom)
--- Surrogate Key: id VARCHAR(36) - UUID chuẩn
--- -----------------------------------------------------------------------------
-CREATE TABLE `offices` (
-    `id` VARCHAR(36) NOT NULL PRIMARY KEY,
-    `title` VARCHAR(255) NOT NULL,
-    `address` VARCHAR(500) NULL,
-    `description` LONGTEXT NULL,
-    `city` VARCHAR(100) NULL,
-    `phone` VARCHAR(50) NULL,
-    `email` VARCHAR(100) NULL,
-    `working_hours` VARCHAR(100) NULL,
-    `support_type` VARCHAR(100) NULL,
-    `coupon` VARCHAR(50) NULL,
-    `image` VARCHAR(500) NULL,
-    `active` BOOLEAN NOT NULL DEFAULT TRUE,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT FALSE,
-    INDEX `idx_offices_is_deleted` (`is_deleted`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 10. Table: office_perks (Đặc quyền / tiện ích tại chi nhánh)
--- Foreign Key: office_id VARCHAR(36) - Trỏ tới offices(id) chuẩn UUID
--- -----------------------------------------------------------------------------
-CREATE TABLE `office_perks` (
-    `office_id` VARCHAR(36) NOT NULL,
-    `perk` VARCHAR(255) NOT NULL,
-    INDEX `idx_office_perks_office_id` (`office_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 11. Table: vouchers (Mã ưu đãi / khuyến mãi)
+-- 9. Table: vouchers (Mã ưu đãi / khuyến mãi)
 -- Business Key: code VARCHAR(50) - Mã hiển thị duy nhất (WELCOME10, PINKY50K...)
 -- -----------------------------------------------------------------------------
 CREATE TABLE `vouchers` (
