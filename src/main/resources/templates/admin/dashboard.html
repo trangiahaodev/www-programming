@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/admin-layout :: layout(~{::main})}"
+      lang="vi">
+<head>
+    <title>Bảng điều khiển - PinkyCloud Quản trị</title>
+</head>
+<body>
+
+<main class="page-container">
+    <!-- Header Area -->
+    <header class="page-header">
+        <div>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <span>Tổng quan</span>
+                <span>/</span>
+                <span class="breadcrumb-current">Bảng điều khiển</span>
+            </nav>
+            <h1 class="page-title">Bảng điều khiển</h1>
+            <p class="page-subtitle">
+                Tổng quan điều hành kinh doanh và hàng đợi xử lý ưu tiên từ
+                <strong th:text="${#temporals.format(dashboard.periodFromDate, 'dd/MM/yyyy')}">01/11/2026</strong>
+                đến
+                <strong th:text="${#temporals.format(dashboard.periodToDate, 'dd/MM/yyyy')}">30/11/2026</strong>
+            </p>
+        </div>
+    </header>
+
+    <!-- TẦNG 1: CHỈ SỐ ĐIỀU HÀNH CÓ NGỮ CẢNH (4 ACTIONABLE KPI CARDS) -->
+    <section class="dashboard-kpi-grid" aria-label="Chỉ số điều hành trọng tâm">
+        <!-- KPI 1: Doanh thu 30 ngày -->
+        <a th:href="@{/admin/order-statistics}" class="dashboard-kpi-card">
+            <div class="kpi-card-top">
+                <span class="kpi-label">Doanh thu 30 ngày</span>
+                <span th:if="${dashboard.revenue30Days.compareTo(T(java.math.BigDecimal).ZERO) == 0 and !dashboard.hasPreviousRevenue}"
+                      class="kpi-trend kpi-trend-neutral">Chưa phát sinh</span>
+                <span th:if="${dashboard.revenue30Days.compareTo(T(java.math.BigDecimal).ZERO) > 0 and !dashboard.hasPreviousRevenue}"
+                      class="kpi-trend kpi-trend-up">&#8593; Mới phát sinh</span>
+                <span th:if="${dashboard.hasPreviousRevenue}"
+                      th:class="${dashboard.revenueTrendUp ? 'kpi-trend kpi-trend-up' : 'kpi-trend kpi-trend-down'}"
+                      th:text="${(dashboard.revenueTrendUp ? '↑ +' : '↓ ') + #numbers.formatDecimal(dashboard.revenueTrendPercent, 1, 'POINT', 1, 'COMMA') + '%'}">↑ +0,0%</span>
+            </div>
+            <div class="kpi-value"
+                 th:text="${#numbers.formatDecimal(dashboard.revenue30Days, 0, 'POINT', 0, 'COMMA') + ' ₫'}">0 ₫</div>
+            <div class="kpi-meta">
+                <span>Đã thanh toán: <strong th:text="${#numbers.formatDecimal(dashboard.paidRatePercent, 1, 'POINT', 1, 'COMMA') + '%'}">0%</strong>
+                    (<span th:text="${dashboard.paidOrderCount}">0</span>/<span th:text="${dashboard.nonCancelledOrderCount}">0</span> đơn)
+                </span>
+            </div>
+            <div class="kpi-action-link">Xem thống kê doanh thu &rarr;</div>
+        </a>
+
+        <!-- KPI 2: Đơn hàng cần xử lý ngay -->
+        <a th:href="@{/admin/orders(status='PENDING')}"
+           class="dashboard-kpi-card"
+           th:classappend="${dashboard.pendingOrderCount > 0} ? ' kpi-card-warning' : ''">
+            <div class="kpi-card-top">
+                <span class="kpi-label">Đơn chờ xác nhận</span>
+                <span th:if="${dashboard.pendingOrderCount > 0}" class="status-badge status-pending">
+                    <span class="dot"></span> Cần duyệt
+                </span>
+                <span th:if="${dashboard.pendingOrderCount == 0}" class="status-badge status-delivered">
+                    <span class="dot"></span> Đã xử lý hết
+                </span>
+            </div>
+            <div class="kpi-value">
+                <span th:text="${dashboard.pendingOrderCount}">0</span> đơn
+            </div>
+            <div class="kpi-meta">
+                <span>Giá trị chờ duyệt:
+                    <strong th:text="${#numbers.formatDecimal(dashboard.pendingOrderAmount, 0, 'POINT', 0, 'COMMA') + ' ₫'}">0 ₫</strong>
+                </span>
+                <span th:if="${dashboard.unpaidOnlineOrderCount > 0}" class="kpi-subnote">
+                    &bull; <span th:text="${dashboard.unpaidOnlineOrderCount}">0</span> đơn chuyển khoản chờ đối soát
+                </span>
+            </div>
+            <div class="kpi-action-link">Xử lý đơn chờ xác nhận &rarr;</div>
+        </a>
+
+        <!-- KPI 3: Cảnh báo tồn kho -->
+        <a th:href="@{/admin/products}"
+           class="dashboard-kpi-card"
+           th:classappend="${dashboard.outOfStockCount > 0} ? ' kpi-card-danger' : (${dashboard.lowStockCount > 0} ? ' kpi-card-warning' : '')">
+            <div class="kpi-card-top">
+                <span class="kpi-label">Cảnh báo tồn kho</span>
+                <span th:if="${dashboard.outOfStockCount > 0}" class="status-badge stock-badge-out">
+                    <span class="dot"></span> Cần nhập gấp
+                </span>
+                <span th:if="${dashboard.outOfStockCount == 0 and dashboard.lowStockCount > 0}" class="status-badge stock-badge-low">
+                    <span class="dot"></span> Sắp hết hàng
+                </span>
+                <span th:if="${dashboard.totalStockAlertCount == 0}" class="status-badge stock-badge-ok">
+                    <span class="dot"></span> Ổn định
+                </span>
+            </div>
+            <div class="kpi-value">
+                <span th:text="${dashboard.totalStockAlertCount}">0</span> sản phẩm
+            </div>
+            <div class="kpi-meta kpi-badges-inline">
+                <span class="status-badge stock-badge-out">
+                    <span class="dot"></span> Hết hàng: <strong th:text="${dashboard.outOfStockCount}">0</strong>
+                </span>
+                <span class="status-badge stock-badge-low">
+                    <span class="dot"></span> Sắp hết: <strong th:text="${dashboard.lowStockCount}">0</strong>
+                </span>
+            </div>
+            <div class="kpi-action-link">Kiểm tra &amp; nhập kho &rarr;</div>
+        </a>
+
+        <!-- KPI 4: Sức khỏe đơn hàng -->
+        <a th:href="@{/admin/orders}"
+           class="dashboard-kpi-card"
+           th:classappend="${dashboard.highCancellationWarning} ? ' kpi-card-danger' : ''">
+            <div class="kpi-card-top">
+                <span class="kpi-label">Sức khỏe đơn hàng</span>
+                <span th:if="${dashboard.highCancellationWarning}" class="status-badge status-cancelled">
+                    <span class="dot"></span> Tỷ lệ hủy cao
+                </span>
+                <span th:unless="${dashboard.highCancellationWarning}" class="status-badge status-delivered">
+                    <span class="dot"></span> Trong ngưỡng
+                </span>
+            </div>
+            <div class="kpi-value">
+                Hoàn tất <span th:text="${#numbers.formatDecimal(dashboard.deliveredRatePercent, 1, 'POINT', 1, 'COMMA') + '%'}">0%</span>
+            </div>
+            <div class="kpi-meta">
+                <span>Tỷ lệ hủy:
+                    <strong th:text="${#numbers.formatDecimal(dashboard.cancellationRatePercent, 1, 'POINT', 1, 'COMMA') + '%'}">0%</strong>
+                    (<span th:text="${dashboard.cancelledOrderCount}">0</span>/<span th:text="${dashboard.totalOrders30Days}">0</span> đơn)
+                </span>
+            </div>
+            <div class="kpi-action-link">Theo dõi toàn bộ đơn hàng &rarr;</div>
+        </a>
+    </section>
+
+    <!-- TẦNG 2: HÀNG ĐỢI HÀNH ĐỘNG ƯU TIÊN (GRID 2 CỘT) -->
+    <section class="dashboard-triage-grid" aria-label="Hàng đợi hành động ưu tiên">
+        <!-- Cột trái: Đơn hàng cần xử lý ưu tiên -->
+        <div class="card dashboard-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Đơn hàng cần xử lý ưu tiên</h2>
+                    <p class="card-subtitle">Ưu tiên đơn chờ xác nhận lâu nhất và đơn chuyển khoản chờ đối soát</p>
+                </div>
+                <a th:href="@{/admin/orders}" class="dashboard-section-link">Xem tất cả đơn hàng &rarr;</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(dashboard.priorityOrders)}" class="table-responsive">
+                <table aria-label="Danh sách đơn hàng cần xử lý ưu tiên">
+                    <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Thời gian</th>
+                        <th>Trạng thái &amp; Thanh toán</th>
+                        <th style="text-align: right;">Tổng tiền</th>
+                        <th style="width: 64px; text-align: center;">Xử lý</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${dashboard.priorityOrders}">
+                        <td>
+                            <a th:href="@{/admin/orders/{id}(id=${item.id})}"
+                               class="order-code-link"
+                               th:text="${item.orderCode}">ORD26000001</a>
+                        </td>
+                        <td>
+                            <div class="customer-cell">
+                                <span class="customer-name" th:text="${item.customerName}">Nguyễn Thị Lan</span>
+                                <span class="customer-phone" th:text="${item.customerPhone}">0987654321</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="date-cell" th:text="${item.waitTimeLabel}">2 giờ trước</span>
+                            <div class="dashboard-subtext" th:if="${item.createdAt != null}"
+                                 th:text="${#temporals.format(item.createdAt, 'dd/MM/yyyy HH:mm')}">01/12/2026 10:00</div>
+                        </td>
+                        <td>
+                            <div class="dashboard-status-stack">
+                                <span class="status-badge" th:classappend="${item.statusCssClass}">
+                                    <span class="dot"></span>
+                                    <span th:text="${item.statusDisplay}">Chờ xác nhận</span>
+                                </span>
+                                <span class="status-badge" th:classappend="${item.paymentBadgeCssClass}">
+                                    <span class="dot"></span>
+                                    <span th:text="${item.paymentStatusLabel}">Chờ thanh toán</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td class="amount-cell"
+                            th:text="${#numbers.formatDecimal(item.totalAmount, 0, 'POINT', 0, 'COMMA') + ' ₫'}">850.000 ₫</td>
+                        <td style="text-align: center;">
+                            <a th:href="@{/admin/orders/{id}(id=${item.id})}"
+                               class="btn-icon-only"
+                               th:attr="aria-label='Xem và xử lý đơn hàng ' + ${item.orderCode}"
+                               title="Xử lý đơn hàng">
+                                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${#lists.isEmpty(dashboard.priorityOrders)}" class="empty-state dashboard-empty-state">
+                <div class="empty-state-icon dashboard-empty-ok">
+                    <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <h3 class="empty-state-title">Không có đơn hàng tồn đọng</h3>
+                <p class="empty-state-text">Tất cả đơn chờ xác nhận và đơn chuyển khoản cần đối soát đều đã được xử lý.</p>
+            </div>
+        </div>
+
+        <!-- Cột phải: Cảnh báo tồn kho ưu tiên nhập hàng -->
+        <div class="card dashboard-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Tồn kho ưu tiên nhập hàng</h2>
+                    <p class="card-subtitle">Ưu tiên mặt hàng hết kho và bán chạy nhất</p>
+                </div>
+                <a th:href="@{/admin/products}" class="dashboard-section-link">Xem kho sản phẩm &rarr;</a>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(dashboard.lowStockProducts)}" class="dashboard-stock-list">
+                <div th:each="prod : ${dashboard.lowStockProducts}" class="dashboard-stock-row">
+                    <div class="dashboard-stock-info">
+                        <div class="dashboard-stock-name" th:text="${prod.name}" th:title="${prod.name}">Tên sản phẩm</div>
+                        <div class="dashboard-stock-meta">
+                            <span class="col-code" th:text="${prod.productCode}">SP26000001</span>
+                            <span class="dashboard-subtext">Đã bán: <strong th:text="${prod.soldCount}">0</strong></span>
+                        </div>
+                    </div>
+                    <div class="dashboard-stock-actions">
+                        <span th:if="${prod.outOfStock}" class="status-badge stock-badge-out">
+                            <span class="dot"></span> Hết hàng
+                        </span>
+                        <span th:unless="${prod.outOfStock}" class="status-badge stock-badge-low">
+                            <span class="dot"></span> Còn <span th:text="${prod.stockQuantity}">5</span>
+                        </span>
+                        <a th:href="@{/admin/products/edit/{id}(id=${prod.id})}"
+                           class="btn-icon-only"
+                           th:attr="aria-label='Cập nhật tồn kho ' + ${prod.name}"
+                           title="Cập nhật tồn kho">
+                            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(dashboard.lowStockProducts)}" class="empty-state dashboard-empty-state">
+                <div class="empty-state-icon dashboard-empty-ok">
+                    <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <h3 class="empty-state-title">Tồn kho an toàn</h3>
+                <p class="empty-state-text">Tất cả sản phẩm đang có mức tồn kho an toàn (trên 10 sản phẩm).</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TẦNG 3: PHÂN TÍCH HỖ TRỢ RA QUYẾT ĐỊNH (GRID 2 CỘT) -->
+    <section class="dashboard-insights-grid" aria-label="Phân tích quy trình và danh mục">
+        <!-- Cột trái: Nút thắt quy trình đơn hàng -->
+        <div class="card dashboard-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Nút thắt quy trình đơn hàng (30 ngày)</h2>
+                    <p class="card-subtitle">Nhấp vào từng trạng thái để lọc nhanh danh sách đơn hàng</p>
+                </div>
+                <span class="count-badge" th:text="${dashboard.totalOrders30Days + ' đơn'}">0 đơn</span>
+            </div>
+            <div class="card-body">
+                <div class="pipeline-list">
+                    <a th:each="stage : ${dashboard.orderPipeline}"
+                       th:href="@{/admin/orders(status=${stage.statusCode})}"
+                       class="pipeline-row">
+                        <div class="pipeline-row-head">
+                            <span class="pipeline-stage-name" th:text="${stage.displayName}">Chờ xác nhận</span>
+                            <span class="pipeline-stage-stats">
+                                <strong th:text="${stage.count}">0</strong> đơn
+                                (<span th:text="${#numbers.formatDecimal(stage.percentage, 1, 'POINT', 1, 'COMMA') + '%'}">0%</span>)
+                            </span>
+                        </div>
+                        <div class="pipeline-bar-track" aria-hidden="true">
+                            <div class="pipeline-bar-fill"
+                                 th:classappend="' ' + ${stage.barCssClass}"
+                                 th:style="'width:' + ${stage.percentage} + '%'"></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Cơ cấu doanh thu theo danh mục & Gợi ý hành động -->
+        <div class="card dashboard-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Doanh thu theo danh mục (30 ngày)</h2>
+                    <p class="card-subtitle">Top 5 danh mục đóng góp doanh thu cao nhất (không tính đơn đã hủy)</p>
+                </div>
+                <a th:href="@{/admin/order-statistics}" class="dashboard-section-link">Xem thống kê chi tiết &rarr;</a>
+            </div>
+            <div class="card-body">
+                <div th:if="${!#lists.isEmpty(dashboard.topCategoryRevenues)}" class="category-rev-list">
+                    <div th:each="cat : ${dashboard.topCategoryRevenues}" class="category-rev-row">
+                        <div class="category-rev-head">
+                            <span class="category-rev-name" th:text="${cat.categoryName}">Chăm sóc da</span>
+                            <span class="category-rev-amount">
+                                <strong th:text="${#numbers.formatDecimal(cat.revenue, 0, 'POINT', 0, 'COMMA') + ' ₫'}">0 ₫</strong>
+                                <span class="dashboard-subtext"
+                                      th:text="'(' + ${#numbers.formatDecimal(cat.sharePercent, 1, 'POINT', 1, 'COMMA')} + '% · ' + ${cat.soldQuantity} + ' sp)'">(0% · 0 sp)</span>
+                            </span>
+                        </div>
+                        <div class="pipeline-bar-track" aria-hidden="true">
+                            <div class="pipeline-bar-fill pipeline-bar-primary"
+                                 th:style="'width:' + ${cat.sharePercent} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(dashboard.topCategoryRevenues)}" class="dashboard-inline-empty">
+                    Chưa có doanh thu theo danh mục trong 30 ngày gần nhất.
+                </div>
+
+                <!-- Khối nhận định & gợi ý hành động -->
+                <div class="insight-box-group" th:if="${!#lists.isEmpty(dashboard.quickInsights)}">
+                    <div class="insight-box-header">
+                        <span class="insight-box-heading">Gợi ý điều hành từ dữ liệu thực tế</span>
+                        <a th:href="@{/admin/ai-trends}" class="dashboard-section-link">Mở phân tích xu hướng &rarr;</a>
+                    </div>
+                    <div th:each="insight : ${dashboard.quickInsights}"
+                         class="insight-callout"
+                         th:classappend="' insight-callout-' + ${insight.severity}">
+                        <div class="insight-callout-title" th:text="${insight.title}">Nhận định</div>
+                        <p class="insight-callout-desc" th:text="${insight.description}">Chi tiết nhận định</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

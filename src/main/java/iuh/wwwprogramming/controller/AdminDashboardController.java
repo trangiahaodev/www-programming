@@ -1,6 +1,8 @@
 package iuh.wwwprogramming.controller;
 
+import iuh.wwwprogramming.dto.AdminDashboardDTO;
 import iuh.wwwprogramming.dto.OrderAnalyticsDTO;
+import iuh.wwwprogramming.service.AdminDashboardService;
 import iuh.wwwprogramming.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -27,13 +29,22 @@ import java.time.YearMonth;
 import java.util.List;
 
 @Controller
-@RequestMapping("/admin/order-statistics")
+@RequestMapping("/admin")
 @RequiredArgsConstructor
 public class AdminDashboardController {
 
+    private final AdminDashboardService adminDashboardService;
     private final OrderService orderService;
 
     @GetMapping
+    public String dashboardHome(Model model) {
+        AdminDashboardDTO dashboard = adminDashboardService.getDashboardSummary();
+        model.addAttribute("dashboard", dashboard);
+        model.addAttribute("activeMenu", "dashboard");
+        return "admin/dashboard";
+    }
+
+    @GetMapping("/order-statistics")
     public String dashboard(
             @RequestParam(defaultValue = "month") String period,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -51,7 +62,7 @@ public class AdminDashboardController {
         return "admin/order-statistics";
     }
 
-    @GetMapping("/export")
+    @GetMapping("/order-statistics/export")
     public ResponseEntity<byte[]> export(
             @RequestParam(defaultValue = "month") String period,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,

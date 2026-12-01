@@ -70,6 +70,33 @@ public interface ProductRepository extends JpaRepository<Product, String> {
 
     long countByIsDeletedFalse();
 
+    @Query("""
+            SELECT
+                COALESCE(SUM(CASE WHEN p.stockQuantity <= 0 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN p.stockQuantity >= 1 AND p.stockQuantity <= :lowStockThreshold THEN 1 ELSE 0 END), 0)
+            FROM Product p
+            WHERE (p.isDeleted = false OR p.isDeleted IS NULL)
+              AND p.active = true
+              AND p.stockQuantity <= :lowStockThreshold
+            """)
+    List<Object[]> summarizeLowStockCounts(@Param("lowStockThreshold") int lowStockThreshold);
+
+    @Query("""
+            SELECT p
+            FROM Product p
+            WHERE (p.isDeleted = false OR p.isDeleted IS NULL)
+              AND p.active = true
+              AND p.stockQuantity <= :lowStockThreshold
+            ORDER BY CASE WHEN p.stockQuantity <= 0 THEN 0 ELSE 1 END ASC,
+                     COALESCE(p.soldCount, 0) DESC,
+                     p.stockQuantity ASC,
+                     p.name ASC
+            """)
+    List<Product> findPriorityLowStockProducts(
+            @Param("lowStockThreshold") int lowStockThreshold,
+            Pageable pageable
+    );
+
 
     // =========================================================================
     // 2. NHÓM HÀM CHO CUSTOMER (Bắt buộc kiểm tra kép p.active = true AND c.active = true, lọc Soft Delete)

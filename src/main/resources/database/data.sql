@@ -61,7 +61,7 @@ INSERT INTO `products` (`id`, `product_code`, `name`, `brand`, `price`, `discoun
 'Water, Cetyl Alcohol, Propylene Glycol, Sodium Lauryl Sulfate, Stearyl Alcohol, Methylparaben, Propylparaben, Butylparaben.',
 'Làm ướt da mặt, lấy một lượng vừa đủ massage nhẹ nhàng rồi rửa sạch lại với nước hoặc dùng bông mềm lau khô.', '3499320008320', TRUE, FALSE, FALSE, FALSE, 4.7, 180, 670, '10000000-0000-0000-0000-000000000004', NOW(6), NOW(6)),
 
-('20000000-0000-0000-0000-000000000003', 'SP26000003', 'Son dưỡng môi DHC Lip Cream', 'DHC', 160000.00, 5, '/IMG/anh3.png', 100, 'VND', 'Nhật Bản',
+('20000000-0000-0000-0000-000000000003', 'SP26000003', 'Son dưỡng môi DHC Lip Cream', 'DHC', 160000.00, 5, '/IMG/anh3.png', 6, 'VND', 'Nhật Bản',
 'Son dưỡng môi không màu chiết xuất từ dầu olive nguyên chất, lá lô hội và cam thảo giúp dưỡng ẩm sâu, ngăn ngừa nứt nẻ và làm hồng môi.',
 'Lanolin Oil, Caprylic/Capric Triglyceride, Euphorbia Cerifera Wax, Olea Europaea (Olive) Fruit Oil, Squalane, Stearic Acid, Tocopherol.',
 'Thoa đều lên môi bất cứ khi nào cảm thấy môi khô ráp hoặc dùng làm lớp lót trước khi thoa son màu.', '4511413302164', TRUE, FALSE, FALSE, FALSE, 4.8, 142, 430, '10000000-0000-0000-0000-000000000006', NOW(6), NOW(6)),
@@ -76,7 +76,7 @@ INSERT INTO `products` (`id`, `product_code`, `name`, `brand`, `price`, `discoun
 'Dimethicone, Water, Zinc Oxide, Alcohol, Talc, Isododecane, Diisopropyl Sebacate, Octocrylene, Ethylhexyl Salicylate, Silica, Titanium Dioxide, Camellia Sinensis Leaf Extract, Sodium Hyaluronate, Soluble Collagen.',
 'Lắc đều trước khi sử dụng. Thoa một lượng vừa đủ lên vùng mặt và cổ trước khi ra ngoài nắng 15-20 phút. Thoa lại sau 2-3 giờ nếu hoạt động nhiều ngoài trời.', '4909978120757', TRUE, FALSE, TRUE, TRUE, 5.0, 340, 890, '10000000-0000-0000-0000-000000000002', NOW(6), NOW(6)),
 
-('20000000-0000-0000-0000-000000000006', 'SP26000006', 'Nước tẩy trang Bioderma Sensibio H2O 250ml', 'Bioderma', 210000.00, 0, '/IMG/anh4.png', 90, 'VND', 'Pháp',
+('20000000-0000-0000-0000-000000000006', 'SP26000006', 'Nước tẩy trang Bioderma Sensibio H2O 250ml', 'Bioderma', 210000.00, 0, '/IMG/anh4.png', 0, 'VND', 'Pháp',
 'Nước tẩy trang công nghệ hạt micelle làm sạch sâu cặn trang điểm và bụi mịn mà không gây khô rát cho làn da nhạy cảm.',
 'Aqua/Water/Eau, PEG-6 Caprylic/Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium EDTA.',
 'Thấm ướt bông tẩy trang với dung dịch rồi nhẹ nhàng lau sạch vùng mặt, mắt và môi. Không cần rửa lại với nước.', '3401575645851', TRUE, FALSE, FALSE, FALSE, 4.8, 160, 480, '10000000-0000-0000-0000-000000000004', NOW(6), NOW(6)),
@@ -91,7 +91,7 @@ INSERT INTO `products` (`id`, `product_code`, `name`, `brand`, `price`, `discoun
 'Aqua / Water, Cyclohexasiloxane, Nylon-12, Isododecane, Alcohol Denat., Cyclopentasiloxane, PEG-10 Dimethicone, Cetyl PEG/PPG-10/1 Dimethicone, Titanium Dioxide, Magnesium Sulfate, Tocopherol.',
 'Chấm kem nền lên trán, mũi, hai má và cằm. Dùng cọ hoặc mút trang điểm ẩm dặm nhẹ nhàng từ trong ra ngoài.', '041554433418', TRUE, FALSE, TRUE, TRUE, 4.8, 128, 340, '10000000-0000-0000-0000-000000000003', NOW(6), NOW(6)),
 
-('20000000-0000-0000-0000-000000000009', 'SP26000009', 'Kem Chống Nắng Vichy Thoáng Nhẹ Không Bóng Dầu SPF 50 50ml', 'Vichy', 348000.00, 10, '/IMG/anh5.png', 65, 'VND', 'Pháp',
+('20000000-0000-0000-0000-000000000009', 'SP26000009', 'Kem Chống Nắng Vichy Thoáng Nhẹ Không Bóng Dầu SPF 50 50ml', 'Vichy', 348000.00, 10, '/IMG/anh5.png', 9, 'VND', 'Pháp',
 'Kem chống nắng dạng kem gel mỏng nhẹ bảo vệ da toàn diện với màng lọc Mexoryl độc quyền, kiểm soát dầu thừa hiệu quả.',
 'Aqua / Water, Homosalate, Silica, Ethylhexyl Salicylate, Ethylhexyl Triazone, C12-15 Alkyl Benzoate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Drometrizole Trisiloxane, Butyl Methoxydibenzoylmethane.',
 'Thoa kem chống nắng mỗi sáng trước khi tiếp xúc ánh nắng mặt trời. Thoa lại khi cần thiết.', '3337871322649', TRUE, FALSE, FALSE, FALSE, 4.7, 95, 230, '10000000-0000-0000-0000-000000000002', NOW(6), NOW(6)),

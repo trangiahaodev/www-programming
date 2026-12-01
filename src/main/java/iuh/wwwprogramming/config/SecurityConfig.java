@@ -86,7 +86,7 @@ public class SecurityConfig {
                         .successHandler((request, response, authentication) -> {
                             boolean admin = authentication.getAuthorities().stream()
                                     .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-                            response.sendRedirect(request.getContextPath() + (admin ? "/admin/users" : "/"));
+                            response.sendRedirect(request.getContextPath() + (admin ? "/admin" : "/"));
                         })
                         .failureUrl("/login?error")
                         .permitAll()

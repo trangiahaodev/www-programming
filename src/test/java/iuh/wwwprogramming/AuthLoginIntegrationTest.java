@@ -50,9 +50,10 @@ class AuthLoginIntegrationTest {
     }
     @Test void adminDestinationAndProtectedRoutes() throws Exception {
         mvc.perform(post("/login").with(csrf()).param("email", admin.getEmail()).param("password", "Password123!"))
-            .andExpect(authenticated()).andExpect(redirectedUrl("/admin/users"));
+            .andExpect(authenticated()).andExpect(redirectedUrl("/admin"));
         mvc.perform(get("/admin/users")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/admin/users").with(user(details.loadUserByUsername(customer.getEmail())))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin").with(user(details.loadUserByUsername(admin.getEmail())))).andExpect(status().isOk());
         mvc.perform(get("/admin/categories").with(user(details.loadUserByUsername(admin.getEmail())))).andExpect(status().isOk());
         mvc.perform(get("/admin/products").with(user(details.loadUserByUsername(admin.getEmail())))).andExpect(status().isOk());
     }

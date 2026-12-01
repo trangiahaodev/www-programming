@@ -1,6 +1,8 @@
 package iuh.wwwprogramming.repository;
 
 import iuh.wwwprogramming.entity.OrderItem;
+import iuh.wwwprogramming.entity.OrderStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,4 +55,26 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, String> {
             @Param("previousFromDate") LocalDateTime previousFromDate,
             @Param("previousToDate") LocalDateTime previousToDate,
             @Param("limit") int limit);
+
+    @Query("""
+            SELECT COALESCE(c.name, 'Chưa phân loại'),
+                   COALESCE(SUM(oi.subtotal), 0),
+                   COALESCE(SUM(oi.quantity), 0)
+            FROM OrderItem oi
+            JOIN oi.order o
+            LEFT JOIN oi.product p
+            LEFT JOIN p.category c
+            WHERE (o.isDeleted = false OR o.isDeleted IS NULL)
+              AND o.status <> :excludedStatus
+              AND o.createdAt >= :fromDate
+              AND o.createdAt < :toDate
+            GROUP BY c.id, c.name
+            ORDER BY COALESCE(SUM(oi.subtotal), 0) DESC, COALESCE(SUM(oi.quantity), 0) DESC
+            """)
+    List<Object[]> findCategoryRevenueBetween(
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            @Param("excludedStatus") OrderStatus excludedStatus,
+            Pageable pageable
+    );
 }
