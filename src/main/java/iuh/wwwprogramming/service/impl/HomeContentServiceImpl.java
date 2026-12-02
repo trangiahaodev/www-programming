@@ -1,7 +1,6 @@
 package iuh.wwwprogramming.service.impl;
 
 import iuh.wwwprogramming.dto.NewsDTO;
-import iuh.wwwprogramming.dto.OfficeDTO;
 import iuh.wwwprogramming.dto.ProductCardDTO;
 import iuh.wwwprogramming.dto.VoucherDTO;
 import iuh.wwwprogramming.entity.Product;
@@ -29,30 +28,6 @@ public class HomeContentServiceImpl implements HomeContentService {
     private final CategoryRepository categoryRepository;
     private final iuh.wwwprogramming.service.NewsService newsService;
     private final iuh.wwwprogramming.repository.VoucherRepository voucherRepository;
-    private final iuh.wwwprogramming.repository.OfficeRepository officeRepository;
-
-    @Override
-    public List<OfficeDTO> getOffices() {
-        var dbOffices = officeRepository.findByActiveTrue();
-        if (dbOffices != null && !dbOffices.isEmpty()) {
-            return dbOffices.stream().map(o -> OfficeDTO.builder()
-                    .id(o.getId())
-                    .title(o.getTitle())
-                    .address(o.getAddress())
-                    .description(o.getDescription())
-                    .city(o.getCity())
-                    .phone(o.getPhone())
-                    .email(o.getEmail())
-                    .workingHours(o.getWorkingHours())
-                    .supportType(o.getSupportType())
-                    .coupon(o.getCoupon())
-                    .perks(o.getPerks() != null ? new ArrayList<>(o.getPerks()) : List.of())
-                    .image(o.getImage())
-                    .build()
-            ).collect(Collectors.toList());
-        }
-        return List.of();
-    }
 
     @Override
     public List<NewsDTO> getFeaturedNews(int limit) {

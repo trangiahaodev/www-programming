@@ -65,7 +65,6 @@ class StorefrontCartHandoffTest {
 
         assertThat(view).isEqualTo("customer/home");
         assertThat(model.containsAttribute("offices")).isFalse();
-        verify(homeContentService, never()).getOffices();
     }
 
     @Test

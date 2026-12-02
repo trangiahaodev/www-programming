@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
         @Index(name = "idx_articles_slug", columnList = "slug"),
         @Index(name = "idx_articles_category", columnList = "category"),
         @Index(name = "idx_articles_active", columnList = "active"),
+        @Index(name = "idx_articles_author_id", columnList = "author_id"),
         @Index(name = "idx_articles_is_deleted", columnList = "is_deleted")
     }
 )
@@ -53,6 +54,13 @@ public class NewsArticle {
     @org.hibernate.annotations.Nationalized
     @Column(length = 100, columnDefinition = "NVARCHAR(100)")
     private String author;
+
+    // Liên kết logic với tài khoản Quản trị viên/Tác giả đăng bài (nullable, không dùng physical FK)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private User authorUser;
 
     @org.hibernate.annotations.Nationalized
     @Column(name = "author_role", length = 100, columnDefinition = "NVARCHAR(100)")

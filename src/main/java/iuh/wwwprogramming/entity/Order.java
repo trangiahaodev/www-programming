@@ -18,6 +18,7 @@ import java.util.List;
                 @Index(name = "idx_orders_code", columnList = "order_code"),
                 @Index(name = "idx_orders_status", columnList = "status"),
                 @Index(name = "idx_orders_created_at", columnList = "created_at"),
+                @Index(name = "idx_orders_voucher_id", columnList = "voucher_id"),
                 @Index(name = "idx_orders_is_deleted", columnList = "is_deleted")
         }
 )
@@ -44,6 +45,13 @@ public class Order {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private User user;
+
+    // Liên kết logic với mã giảm giá áp dụng (nullable, không dùng physical FK)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "voucher_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Voucher voucher;
 
     // GIỮ V1: Lưu thông tin người nhận (Độc lập với User để hỗ trợ mua hộ/đổi địa chỉ)
     @Column(name = "customer_name", nullable = false, length = 150)
