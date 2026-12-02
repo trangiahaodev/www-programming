@@ -65,7 +65,10 @@ public class SecurityConfig {
                                 "/api/vouchers/**",
                                 "/api/tracking/**",
                                 "/login",
-                                "/register"
+                                "/register",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**"
                         ).permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/api/payment/status/{orderCode}").permitAll()

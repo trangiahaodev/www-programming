@@ -1,0 +1,624 @@
+{
+  "info": {
+    "_postman_id": "a7f4c9d2-8e1b-4c52-9b14-90e3f5b82101",
+    "name": "PinkyCloud E-Commerce API",
+    "description": "Bộ kiểm thử REST API cho hệ thống PinkyCloud (Voucher, Tracking & AI Advice, SePay Payment Webhook, Admin Analytics) bao gồm cả kịch bản thành công và trường hợp lỗi.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "webhookSecret",
+      "value": "REPLACE_WITH_YOUR_APP_PAYMENT_WEBHOOK_SECRET",
+      "type": "string"
+    },
+    {
+      "key": "orderCode",
+      "value": "ORD26000001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Voucher API",
+      "item": [
+        {
+          "name": "GET Danh sách Voucher khả dụng (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Trả về mảng JSON danh sách voucher', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vouchers?tier=NEW&usedNew=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vouchers"],
+              "query": [
+                { "key": "tier", "value": "NEW" },
+                { "key": "usedNew", "value": "false" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Áp dụng Voucher hợp lệ - PINKYNEW (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Voucher hợp lệ và có tính discountAmount', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.valid).to.eql(true);",
+                  "    pm.expect(res.errorType).to.eql('NONE');",
+                  "    pm.expect(res.discountAmount).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PINKYNEW\",\n  \"orderAmount\": 500000,\n  \"customerTier\": \"NEW\",\n  \"hasUsedNewCustomerVoucher\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vouchers/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vouchers", "apply"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Mã Voucher không tồn tại (NOT_FOUND)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK kèm cờ valid=false', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.valid).to.eql(false);",
+                  "    pm.expect(res.errorType).to.eql('NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"MA_KHONG_TON_TAI_999\",\n  \"orderAmount\": 500000,\n  \"customerTier\": \"STANDARD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vouchers/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vouchers", "apply"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Không đủ hạng VIP dùng VIPBEAUTY (VIP_ONLY)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Từ chối do không phải khách hàng VIP', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.valid).to.eql(false);",
+                  "    pm.expect(res.errorType).to.eql('VIP_ONLY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"VIPBEAUTY\",\n  \"orderAmount\": 600000,\n  \"customerTier\": \"STANDARD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vouchers/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vouchers", "apply"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Không phải cuối tuần dùng WEEKEND (WEEKEND_ONLY)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Từ chối khi isWeekendOverride=false', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.valid).to.eql(false);",
+                  "    pm.expect(res.errorType).to.eql('WEEKEND_ONLY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WEEKEND\",\n  \"orderAmount\": 500000,\n  \"customerTier\": \"STANDARD\",\n  \"isWeekendOverride\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vouchers/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vouchers", "apply"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tracking & AI Advice",
+      "item": [
+        {
+          "name": "POST Ghi nhận sự kiện Tracking hợp lệ (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Ghi nhận sự kiện thành công', function () {",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(['recorded', 'fallback']).to.include(res.status);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventType\": \"PRODUCT_VIEW\",\n  \"pageUrl\": \"/san-pham/demo\",\n  \"productName\": \"Kem chống nắng La Roche-Posay\",\n  \"dwellTimeSeconds\": 45\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracking/event",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracking", "event"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Payload Tracking rỗng (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Trả về 400 Bad Request khi thiếu body', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.status).to.eql('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracking/event",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracking", "event"]
+            }
+          }
+        },
+        {
+          "name": "GET Lịch sử hành vi theo phiên (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK và có mảng activities', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('sessionId');",
+                  "    pm.expect(res.activities).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracking/session",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracking", "session"]
+            }
+          }
+        },
+        {
+          "name": "GET Tư vấn AI theo phiên (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK và trả về chuỗi advice', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.advice).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracking/ai-advice",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracking", "ai-advice"]
+            }
+          }
+        },
+        {
+          "name": "GET Tư vấn AI nhanh theo ngữ cảnh (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK và trả về chuỗi advice', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.advice).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracking/ai-advice-quick?clickCount=4&dwellTimeSeconds=50&lastProductName=Serum%20Vitamin%20C",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracking", "ai-advice-quick"],
+              "query": [
+                { "key": "clickCount", "value": "4" },
+                { "key": "dwellTimeSeconds", "value": "50" },
+                { "key": "lastProductName", "value": "Serum Vitamin C" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Payment & SePay Webhook",
+      "item": [
+        {
+          "name": "GET Trạng thái thanh toán đơn tồn tại (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res).to.have.property('paymentStatus');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payment/status/{{orderCode}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payment", "status", "{{orderCode}}"]
+            }
+          }
+        },
+        {
+          "name": "GET [Lỗi] Trạng thái đơn không tồn tại (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Trả về 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.paymentStatus).to.eql('UNPAID');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payment/status/ORD99999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payment", "status", "ORD99999999"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Webhook sai Secret Key (401 Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Từ chối với 401 Unauthorized (hoặc 503 nếu chưa cấu hình secret)', function () {",
+                  "    pm.expect([401, 503]).to.include(pm.response.code);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Webhook-Secret", "value": "INVALID_SECRET_KEY" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transferType\": \"in\",\n  \"transferAmount\": 350000,\n  \"content\": \"Thanh toan {{orderCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payment/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payment", "webhook"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Webhook thiếu mã đơn ORD (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Trả về 400 Bad Request khi không có mã ORD', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Apikey {{webhookSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transferType\": \"in\",\n  \"transferAmount\": 350000,\n  \"content\": \"Chuyen khoan khong kem ma don hang\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payment/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payment", "webhook"]
+            }
+          }
+        },
+        {
+          "name": "POST [Lỗi] Webhook giao dịch chuyển tiền ra (422 Unprocessable Entity)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Từ chối giao dịch transferType=out với 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Apikey {{webhookSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transferType\": \"out\",\n  \"transferAmount\": 350000,\n  \"content\": \"Hoan tien {{orderCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payment/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payment", "webhook"]
+            }
+          }
+        },
+        {
+          "name": "POST Webhook SePay hợp lệ (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xác nhận thanh toán thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const res = pm.response.json();",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Apikey {{webhookSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transferType\": \"in\",\n  \"transferAmount\": 350000,\n  \"content\": \"Thanh toan don hang {{orderCode}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/payment/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payment", "webhook"]
+            }
+          },
+          "description": "Lưu ý: Cập nhật biến orderCode (1 đơn UNPAID thực tế) và transferAmount khớp đúng tổng tiền đơn hàng trước khi chạy."
+        }
+      ]
+    },
+    {
+      "name": "4. Admin Analytics (Bảo vệ bởi ROLE_ADMIN)",
+      "item": [
+        {
+          "name": "GET [Bảo mật] Top sản phẩm khi chưa đăng nhập (Bị chặn 302 → /login)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Spring Security chặn truy cập chưa xác thực (302 về /login)', function () {",
+                  "    pm.response.to.have.status(302);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/top-products?limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "top-products"],
+              "query": [
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Top sản phẩm bán chạy (Cần cookie JSESSIONID của Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK và trả về mảng TopProductStatDTO', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Cookie", "value": "JSESSIONID=PASTE_ADMIN_JSESSIONID_HERE", "disabled": true }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/top-products?limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "analytics", "top-products"],
+              "query": [
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
