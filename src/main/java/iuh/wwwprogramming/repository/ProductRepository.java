@@ -50,6 +50,9 @@ public interface ProductRepository extends JpaRepository<Product, String> {
 
     boolean existsByProductCode(String productCode);
 
+    @Query("SELECT p.productCode FROM Product p WHERE p.productCode LIKE CONCAT(:prefix, '%')")
+    List<String> findProductCodesByPrefix(@Param("prefix") String prefix);
+
     boolean existsByProductCodeAndIsDeletedFalse(String productCode);
 
     boolean existsByName(String name);

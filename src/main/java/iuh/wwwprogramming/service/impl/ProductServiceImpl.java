@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -110,9 +111,38 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public String generateNextProductCode() {
+        String prefix = "SP" + String.format("%02d", Year.now().getValue() % 100);
+        long nextNumber = 1;
+        List<String> existingCodes = productRepository.findProductCodesByPrefix(prefix);
+        if (existingCodes != null) {
+            for (String existingCode : existingCodes) {
+                if (existingCode != null && existingCode.length() == prefix.length() + 6) {
+                    String suffix = existingCode.substring(prefix.length());
+                    if (suffix.chars().allMatch(Character::isDigit)) {
+                        long parsed = Long.parseLong(suffix);
+                        if (parsed >= nextNumber) {
+                            nextNumber = parsed + 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        String candidateCode;
+        do {
+            candidateCode = String.format("%s%06d", prefix, nextNumber++);
+        } while (productRepository.existsByProductCode(candidateCode));
+        return candidateCode;
+    }
+
+    @Override
     @Transactional
     public ProductResponseDTO createProduct(ProductCreateDTO dto) {
-        String productCode = dto.getProductCode() != null ? dto.getProductCode().trim() : "";
+        String productCode = (dto.getProductCode() == null || dto.getProductCode().trim().isEmpty())
+                ? generateNextProductCode()
+                : dto.getProductCode().trim();
+        dto.setProductCode(productCode);
         String name = dto.getName() != null ? dto.getName().trim() : "";
         String categoryId = dto.getCategoryId() != null ? dto.getCategoryId().trim() : "";
 

@@ -39,7 +39,7 @@
     </div>
 
     <!-- Product Edit Form -->
-    <form th:action="@{/admin/products/edit/{id}(id=${productDTO.id})}" th:object="${productDTO}" method="post" novalidate>
+    <form th:action="@{/admin/products/edit/{id}(id=${productDTO.id})}" th:object="${productDTO}" method="post" enctype="multipart/form-data" novalidate>
         
         <!-- Hidden Surrogate ID -->
         <input type="hidden" th:field="*{id}" />
@@ -189,14 +189,27 @@
                     </div>
                     <div class="card-body form-layout">
                         <div class="form-group">
-                            <label for="imageUrl" class="form-label">Đường dẫn hình ảnh</label>
+                            <label for="imageFile" class="form-label">Tải ảnh từ máy tính</label>
+                            <input type="file"
+                                   id="imageFile"
+                                   name="imageFile"
+                                   accept="image/*"
+                                   class="form-control"
+                                   onchange="previewSelectedImageFile(this)">
+                            <small style="display: block; margin-top: 4px; font-size: 12px; color: var(--color-text-muted);">
+                                Hỗ trợ: JPG, JPEG, PNG, WEBP, GIF
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="imageUrl" class="form-label">Hoặc nhập đường dẫn ảnh (URL)</label>
                             <input type="text"
                                    id="imageUrl"
                                    th:field="*{imageUrl}"
                                    class="form-control"
                                    th:errorclass="is-invalid"
                                    placeholder="VD: /images/products/serum-b5.jpg"
-                                   oninput="updateImagePreview(this.value)">
+                                   oninput="handleImageUrlInput(this.value)">
                             <p th:if="${#fields.hasErrors('imageUrl')}" th:errors="*{imageUrl}" class="form-error-text" id="imageUrlError"></p>
                         </div>
 
@@ -205,7 +218,7 @@
                             <label class="form-label" style="font-size: 13px; color: var(--color-text-secondary);">Xem trước hình ảnh</label>
                             <div class="image-preview-box">
                                 <img id="previewImg"
-                                     th:src="${productDTO.imageUrl != null and !productDTO.imageUrl.trim().isEmpty() ? productDTO.imageUrl : ''}"
+                                     th:src="${productDTO.imageUrl != null and !productDTO.imageUrl.trim().isEmpty() ? productDTO.imageUrl : null}"
                                      th:style="${productDTO.imageUrl != null and !productDTO.imageUrl.trim().isEmpty() ? 'display: block;' : 'display: none;'}"
                                      alt="Xem trước ảnh sản phẩm"
                                      onerror="handleImageError()">
@@ -268,6 +281,38 @@
         }
     }
 
+    function previewSelectedImageFile(input) {
+        const previewImg = document.getElementById('previewImg');
+        const placeholder = document.getElementById('previewPlaceholder');
+        if (!previewImg || !placeholder) return;
+
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            if (!file.type || !file.type.startsWith('image/')) {
+                handleImageError();
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewImg.src = e.target.result;
+                previewImg.style.display = 'block';
+                placeholder.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        } else {
+            const urlElem = document.getElementById('imageUrl');
+            updateImagePreview(urlElem ? urlElem.value : '');
+        }
+    }
+
+    function handleImageUrlInput(url) {
+        const fileInput = document.getElementById('imageFile');
+        if (fileInput && fileInput.value) {
+            fileInput.value = '';
+        }
+        updateImagePreview(url);
+    }
+
     function updateImagePreview(url) {
         const previewImg = document.getElementById('previewImg');
         const placeholder = document.getElementById('previewPlaceholder');
@@ -279,7 +324,7 @@
             previewImg.style.display = 'block';
             placeholder.style.display = 'none';
         } else {
-            previewImg.src = '';
+            previewImg.removeAttribute('src');
             previewImg.style.display = 'none';
             placeholder.style.display = 'flex';
         }

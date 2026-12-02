@@ -44,3 +44,6 @@ scratch
 ### Python Helper Scripts & Logs ###
 *.py
 *.log
+
+### Uploaded Files ###
+uploads/

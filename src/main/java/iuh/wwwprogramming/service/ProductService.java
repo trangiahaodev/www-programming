@@ -12,6 +12,8 @@ public interface ProductService {
     // 1. NHÓM HÀM CHO ADMIN (Quản lý CRUD sản phẩm)
     // =========================================================================
 
+    String generateNextProductCode();
+
     ProductResponseDTO createProduct(ProductCreateDTO dto);
 
     Page<ProductResponseDTO> getProducts(String keyword, String categoryId, Pageable pageable);
