@@ -8,6 +8,7 @@ import iuh.wwwprogramming.dto.OrderItemResponseDTO;
 import iuh.wwwprogramming.dto.OrderResponseDTO;
 import iuh.wwwprogramming.entity.OrderStatus;
 import iuh.wwwprogramming.entity.User;
+import iuh.wwwprogramming.exception.OrderNotFoundException;
 import iuh.wwwprogramming.repository.UserRepository;
 import iuh.wwwprogramming.security.ShopPrincipal;
 import iuh.wwwprogramming.service.CartService;
@@ -20,14 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.ui.ExtendedModelMap;
-import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,7 +35,7 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,13 +46,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-@WebMvcTest({CartController.class, CheckoutController.class})
+@WebMvcTest({CartController.class, CheckoutController.class, CustomerOrderController.class})
 @Import(SecurityConfig.class)
 @TestPropertySource(properties = {
         "app.payment.bank-code=MB",
         "app.payment.account-number=0123456789",
-        "app.payment.account-name=PINKYCLOUD",
-        "app.payment.test-mode=true"
+        "app.payment.account-name=PINKYCLOUD"
 })
 class CartCheckoutWebMvcTest {
 
@@ -186,7 +182,7 @@ class CartCheckoutWebMvcTest {
                 .andExpect(view().name("checkout/checkout-form"))
                 .andExpect(content().string(containsString("account-error")));
 
-        verifyNoInteractions(orderService);
+        verify(orderService, never()).placeOrder(any(), eq("khachhang@pinkycloud.com"), any(CheckoutRequestDTO.class));
     }
 
     @Test
@@ -256,7 +252,7 @@ class CartCheckoutWebMvcTest {
                         .build()))
                 .build();
 
-        when(orderService.getOrderByCode("ORD26123456")).thenReturn(responseDTO);
+        when(orderService.getCustomerOrderByCode("khachhang@pinkycloud.com", "ORD26123456")).thenReturn(responseDTO);
 
         mockMvc.perform(get("/checkout/success")
                         .param("orderCode", "ORD26123456")
@@ -316,7 +312,7 @@ class CartCheckoutWebMvcTest {
     }
 
     @Test
-    @DisplayName("GET /checkout/qr/{orderCode} hiển thị VietQR, đếm ngược 15 phút, polling API và nút giả lập khi dev")
+    @DisplayName("GET /checkout/qr/{orderCode} hiển thị VietQR, đếm ngược 15 phút và polling API")
     void showQrPayment_BankingUnpaid_RendersQrView() throws Exception {
         when(shopUserDetailsService.isCurrent(customerPrincipal)).thenReturn(true);
 
@@ -329,10 +325,11 @@ class CartCheckoutWebMvcTest {
                 .paymentMethod("BANKING")
                 .paymentStatus("UNPAID")
                 .status(OrderStatus.PENDING)
+                .createdAt(java.time.LocalDateTime.now().minusMinutes(2))
                 .totalAmount(new BigDecimal("900000.00"))
                 .build();
 
-        when(orderService.getOrderByCode("ORD26123457")).thenReturn(bankingOrder);
+        when(orderService.getCustomerOrderByCode("khachhang@pinkycloud.com", "ORD26123457")).thenReturn(bankingOrder);
 
         mockMvc.perform(get("/checkout/qr/ORD26123457").with(user(customerPrincipal)))
                 .andExpect(status().isOk())
@@ -342,12 +339,14 @@ class CartCheckoutWebMvcTest {
                 .andExpect(content().string(containsString("https://img.vietqr.io/image/")))
                 .andExpect(content().string(containsString("compact2.svg?amount=900000")))
                 .andExpect(content().string(containsString("addInfo=ORD26123457")))
+                .andExpect(content().string(containsString("data-expires-at=\"")))
                 .andExpect(content().string(containsString("ORD26123457")))
                 .andExpect(content().string(containsString("15:00")))
                 .andExpect(content().string(containsString("Sao chép")))
                 .andExpect(content().string(containsString("/api/payment/status/")))
-                .andExpect(content().string(containsString("/api/payment/webhook")))
-                .andExpect(content().string(containsString("Giả lập đã chuyển khoản")));
+                .andExpect(content().string(not(containsString("/api/payment/webhook"))))
+                .andExpect(content().string(not(containsString("simulatePaymentBtn"))))
+                .andExpect(content().string(not(containsString("Giả lập đã chuyển khoản"))));
     }
 
     @Test
@@ -363,7 +362,7 @@ class CartCheckoutWebMvcTest {
                 .totalAmount(new BigDecimal("900000"))
                 .build();
 
-        when(orderService.getOrderByCode("ORD26123458")).thenReturn(paidOrder);
+        when(orderService.getCustomerOrderByCode("khachhang@pinkycloud.com", "ORD26123458")).thenReturn(paidOrder);
 
         mockMvc.perform(get("/checkout/qr/ORD26123458").with(user(customerPrincipal)))
                 .andExpect(status().is3xxRedirection())
@@ -383,7 +382,7 @@ class CartCheckoutWebMvcTest {
                 .totalAmount(new BigDecimal("900000"))
                 .build();
 
-        when(orderService.getOrderByCode("ORD26123459")).thenReturn(codOrder);
+        when(orderService.getCustomerOrderByCode("khachhang@pinkycloud.com", "ORD26123459")).thenReturn(codOrder);
 
         mockMvc.perform(get("/checkout/qr/ORD26123459").with(user(customerPrincipal)))
                 .andExpect(status().is3xxRedirection())
@@ -394,38 +393,111 @@ class CartCheckoutWebMvcTest {
     @DisplayName("GET /checkout/qr/{orderCode} chuyển về /cart khi không tìm thấy đơn hàng")
     void showQrPayment_OrderNotFound_RedirectsToCart() throws Exception {
         when(shopUserDetailsService.isCurrent(customerPrincipal)).thenReturn(true);
-        when(orderService.getOrderByCode("ORD99999999"))
-                .thenThrow(new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        when(orderService.getCustomerOrderByCode("khachhang@pinkycloud.com", "ORD99999999"))
+                .thenThrow(new OrderNotFoundException("Không tìm thấy đơn hàng"));
 
         mockMvc.perform(get("/checkout/qr/ORD99999999").with(user(customerPrincipal)))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/cart"))
+                .andExpect(redirectedUrl("/orders"))
                 .andExpect(flash().attributeExists("errorMessage"));
     }
 
     @Test
-    @DisplayName("Nút Giả lập đã chuyển khoản bị ẩn khi chạy profile prod")
-    void showQrPayment_ProdProfile_HidesDevSimulateButton() {
-        MockEnvironment prodEnv = new MockEnvironment().withProperty("dummy", "1");
-        prodEnv.setActiveProfiles("prod");
-        CheckoutController prodController = new CheckoutController(cartService, orderService, userRepository, prodEnv);
-        ReflectionTestUtils.setField(prodController, "bankCode", "MB");
-        ReflectionTestUtils.setField(prodController, "accountNumber", "0123456789");
-        ReflectionTestUtils.setField(prodController, "accountName", "PINKYCLOUD");
-        ReflectionTestUtils.setField(prodController, "paymentTestMode", true);
+    @DisplayName("GET /orders hiển thị danh sách đơn hàng sau khi đăng nhập")
+    void listCustomerOrders_Authenticated_RendersOrderList() throws Exception {
+        when(shopUserDetailsService.isCurrent(customerPrincipal)).thenReturn(true);
+        when(orderService.getCustomerOrders("khachhang@pinkycloud.com")).thenReturn(List.of());
+        when(orderService.getUnpaidQrOrderCount("khachhang@pinkycloud.com")).thenReturn(1L);
 
-        OrderResponseDTO bankingOrder = OrderResponseDTO.builder()
-                .orderCode("ORD26123460")
+        mockMvc.perform(get("/orders").with(user(customerPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("customer/order-list"))
+                .andExpect(content().string(containsString("Đơn hàng của tôi")))
+                .andExpect(content().string(containsString("bi-receipt")))
+                .andExpect(content().string(containsString("header-orders-badge")))
+                .andExpect(content().string(containsString("Bạn chưa có đơn hàng nào")));
+
+        verify(orderService).getCustomerOrders("khachhang@pinkycloud.com");
+    }
+
+    @Test
+    @DisplayName("GET /orders yêu cầu đăng nhập")
+    void listCustomerOrders_Unauthenticated_RedirectsToLogin() throws Exception {
+        mockMvc.perform(get("/orders"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    @DisplayName("Đơn QR chưa thanh toán có nút thanh toán tiếp trong danh sách")
+    void listCustomerOrders_UnpaidBankingOrder_RendersContinuePaymentLink() throws Exception {
+        when(shopUserDetailsService.isCurrent(customerPrincipal)).thenReturn(true);
+        when(orderService.getCustomerOrders("khachhang@pinkycloud.com")).thenReturn(List.of(
+                OrderResponseDTO.builder()
+                        .orderCode("ORD26123462")
+                        .createdAt(java.time.LocalDateTime.of(2026, 12, 2, 10, 30))
+                        .paymentMethod("BANKING")
+                        .paymentStatus("UNPAID")
+                        .status(OrderStatus.PENDING)
+                        .statusDisplay("Chờ xác nhận")
+                        .totalItems(1)
+                        .totalAmount(new BigDecimal("900000"))
+                        .build()
+        ));
+
+        mockMvc.perform(get("/orders").with(user(customerPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thanh toán tiếp")))
+                .andExpect(content().string(containsString("Phương thức: QR")))
+                .andExpect(content().string(containsString("/checkout/qr/ORD26123462")));
+    }
+
+    @Test
+    @DisplayName("Đơn COD hiển thị phương thức thanh toán trong danh sách")
+    void listCustomerOrders_CodOrder_RendersPaymentMethod() throws Exception {
+        when(shopUserDetailsService.isCurrent(customerPrincipal)).thenReturn(true);
+        when(orderService.getCustomerOrders("khachhang@pinkycloud.com")).thenReturn(List.of(
+                OrderResponseDTO.builder()
+                        .orderCode("ORD26123463")
+                        .paymentMethod("COD")
+                        .paymentStatus("UNPAID")
+                        .status(OrderStatus.PENDING)
+                        .statusDisplay("Chờ xác nhận")
+                        .totalItems(1)
+                        .totalAmount(new BigDecimal("900000"))
+                        .build()
+        ));
+
+        mockMvc.perform(get("/orders").with(user(customerPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Phương thức: COD")));
+    }
+
+    @Test
+    @DisplayName("GET /orders/{orderCode} chỉ trả về đơn hàng thuộc tài khoản khách")
+    void viewCustomerOrder_Authenticated_RendersOrderDetails() throws Exception {
+        when(shopUserDetailsService.isCurrent(customerPrincipal)).thenReturn(true);
+        OrderResponseDTO order = OrderResponseDTO.builder()
+                .orderCode("ORD26123461")
+                .customerName("Nguyễn Thu Hà")
                 .paymentMethod("BANKING")
                 .paymentStatus("UNPAID")
-                .totalAmount(new BigDecimal("500000"))
+                .status(OrderStatus.PENDING)
+                .statusDisplay("Chờ xác nhận")
+                .totalAmount(new BigDecimal("900000"))
+                .items(List.of(OrderItemResponseDTO.builder()
+                        .productName("Kem dưỡng ẩm")
+                        .quantity(1)
+                        .subtotal(new BigDecimal("900000"))
+                        .build()))
                 .build();
-        when(orderService.getOrderByCode("ORD26123460")).thenReturn(bankingOrder);
+        when(orderService.getCustomerOrderByCode("khachhang@pinkycloud.com", "ORD26123461"))
+                .thenReturn(order);
 
-        ExtendedModelMap model = new ExtendedModelMap();
-        String viewName = prodController.showQrPayment("ORD26123460", model, new RedirectAttributesModelMap());
-
-        org.junit.jupiter.api.Assertions.assertEquals("checkout/checkout-qr", viewName);
-        org.junit.jupiter.api.Assertions.assertEquals(Boolean.FALSE, model.getAttribute("isDevMode"));
+        mockMvc.perform(get("/orders/ORD26123461").with(user(customerPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(view().name("customer/order-detail"))
+                .andExpect(content().string(containsString("Thanh toán tiếp bằng QR")))
+                .andExpect(content().string(containsString("Kem dưỡng ẩm")));
     }
 }

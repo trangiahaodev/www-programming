@@ -100,6 +100,20 @@ class PaymentWebhookControllerTest {
     }
 
     @Test
+    void shouldRejectPaymentForQrOrderThatHasExpired() {
+        Map<String, Object> payload = Map.of(
+                "content", "Thanh toan ORD26000051",
+                "transferAmount", 125000,
+                "transferType", "in");
+        when(orderService.expireQrOrderIfDue("ORD26000051")).thenReturn(true);
+
+        var response = controller.receiveWebhook(payload, "test-secret", null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        verify(orderService, never()).markOrderAsPaid(anyString(), any());
+    }
+
+    @Test
     void shouldNotAcceptWebhookWhenSecretHasNotBeenConfigured() {
         ReflectionTestUtils.setField(controller, "webhookSecret", "");
 

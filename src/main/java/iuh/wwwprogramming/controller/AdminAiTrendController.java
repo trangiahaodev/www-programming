@@ -23,8 +23,8 @@ public class AdminAiTrendController {
     @GetMapping("/ai-trends")
     public String viewAiTrends(
             @RequestParam(defaultValue = "month") String period,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate toDate,
             Model model) {
 
         DateRange range = resolveRange(period, fromDate, toDate);

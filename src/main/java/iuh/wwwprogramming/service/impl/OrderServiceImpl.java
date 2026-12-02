@@ -281,6 +281,9 @@ public class OrderServiceImpl implements OrderService {
                 || !order.getPaymentMethod().equalsIgnoreCase("BANKING")) {
             throw new IllegalArgumentException("Đơn hàng không sử dụng phương thức chuyển khoản ngân hàng.");
         }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new IllegalArgumentException("Không thể ghi nhận thanh toán cho đơn hàng đã hủy.");
+        }
         if ("REFUNDED".equalsIgnoreCase(order.getPaymentStatus())) {
             throw new IllegalArgumentException("Không thể ghi nhận thanh toán cho đơn hàng đã hoàn tiền.");
         }
@@ -432,6 +435,85 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findWithDetailsByOrderCode(orderCode)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng với mã: " + orderCode));
         return convertToResponseDTO(order);
+    }
+
+    @Override
+    @Transactional
+    public List<OrderResponseDTO> getCustomerOrders(String userEmail) {
+        if (userEmail == null || userEmail.isBlank()) {
+            throw new IllegalArgumentException("Không xác định được tài khoản khách hàng.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        List<Order> orders = orderRepository.findByUserEmailOrderByCreatedAtDesc(userEmail.trim());
+        orders.forEach(order -> expireQrOrderIfDue(order, now));
+        return orders.stream()
+                .map(this::convertToResponseDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public OrderResponseDTO getCustomerOrderByCode(String userEmail, String orderCode) {
+        if (userEmail == null || userEmail.isBlank()) {
+            throw new IllegalArgumentException("Không xác định được tài khoản khách hàng.");
+        }
+        if (orderCode == null || orderCode.isBlank()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống.");
+        }
+        Order order = orderRepository.findWithDetailsByOrderCodeAndUserEmail(orderCode.trim(), userEmail.trim())
+                .orElseThrow(() -> new OrderNotFoundException("Không tìm thấy đơn hàng trong tài khoản của bạn."));
+        expireQrOrderIfDue(order, LocalDateTime.now());
+        return convertToResponseDTO(order);
+    }
+
+    @Override
+    @Transactional
+    public int cancelExpiredQrOrders() {
+        List<Order> expiredOrders = orderRepository.findExpiredUnpaidBankingOrders(
+                LocalDateTime.now().minus(QR_PAYMENT_WINDOW)
+        );
+        int cancelledCount = 0;
+        LocalDateTime now = LocalDateTime.now();
+        for (Order order : expiredOrders) {
+            if (expireQrOrderIfDue(order, now)) {
+                cancelledCount++;
+            }
+        }
+        return cancelledCount;
+    }
+
+    @Override
+    @Transactional
+    public boolean expireQrOrderIfDue(String orderCode) {
+        if (orderCode == null || orderCode.isBlank()) {
+            throw new IllegalArgumentException("Mã đơn hàng không được để trống.");
+        }
+        Order order = orderRepository.findWithDetailsByOrderCode(orderCode.trim()).orElse(null);
+        return expireQrOrderIfDue(order, LocalDateTime.now());
+    }
+
+    @Override
+    public long getUnpaidQrOrderCount(String userEmail) {
+        if (userEmail == null || userEmail.isBlank()) {
+            return 0;
+        }
+        return orderRepository.countUnpaidQrOrdersByUserEmail(
+                userEmail.trim(),
+                LocalDateTime.now().minus(QR_PAYMENT_WINDOW)
+        );
+    }
+
+    private boolean expireQrOrderIfDue(Order order, LocalDateTime now) {
+        if (order == null
+                || order.getCreatedAt() == null
+                || order.getCreatedAt().plus(QR_PAYMENT_WINDOW).isAfter(now)
+                || order.getStatus() != OrderStatus.PENDING
+                || !"BANKING".equalsIgnoreCase(order.getPaymentMethod())
+                || !"UNPAID".equalsIgnoreCase(order.getPaymentStatus())) {
+            return false;
+        }
+        cancelOrderAndRestock(order);
+        return true;
     }
 
     private String generateUniqueOrderCode() {

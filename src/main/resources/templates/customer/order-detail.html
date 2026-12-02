@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/customer-layout :: layout(~{::main})}"
+      lang="vi">
+<main>
+    <div class="container pd-wrapper customer-orders">
+        <div class="customer-order-detail-heading">
+            <div>
+                <a th:href="@{/orders}" class="customer-orders-back">&larr; Quay lại đơn hàng</a>
+                <h1 th:text="'Đơn hàng #' + ${order.orderCode}">Đơn hàng #ORD26000001</h1>
+                <p th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm') : 'Ngày đặt chưa xác định'}">02/12/2026 10:30</p>
+            </div>
+            <span class="customer-order-status"
+                  th:text="${order.statusDisplay != null ? order.statusDisplay : 'Chưa xác định'}">Chờ xác nhận</span>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+        <section class="customer-order-detail-card" aria-label="Thông tin đơn hàng">
+            <h2>Thông tin giao hàng</h2>
+            <dl class="customer-order-info">
+                <dt>Người nhận</dt>
+                <dd th:text="${order.customerName}">Nguyễn Thu Hà</dd>
+                <dt>Số điện thoại</dt>
+                <dd th:text="${order.customerPhone}">0912345678</dd>
+                <dt>Địa chỉ</dt>
+                <dd th:text="${order.shippingAddress}">Địa chỉ giao hàng</dd>
+                <dt>Thanh toán</dt>
+                <dd th:text="${order.paymentMethod == 'BANKING' ? 'Chuyển khoản QR' : 'Thanh toán khi nhận hàng (COD)'}">Chuyển khoản QR</dd>
+                <dt>Trạng thái thanh toán</dt>
+                <dd th:text="${order.paymentStatus == 'PAID' ? 'Đã thanh toán' : (order.paymentStatus == 'REFUNDED' ? 'Đã hoàn tiền' : 'Chưa thanh toán')}">Chưa thanh toán</dd>
+                <dt th:if="${order.note != null && !order.note.isBlank()}">Ghi chú</dt>
+                <dd th:if="${order.note != null && !order.note.isBlank()}" th:text="${order.note}">Ghi chú đơn hàng</dd>
+            </dl>
+        </section>
+
+        <section class="customer-order-detail-card" aria-label="Sản phẩm đã đặt">
+            <h2>Sản phẩm đã đặt</h2>
+            <div th:each="item : ${order.items}" class="customer-order-item">
+                <div>
+                    <strong th:text="${item.productName}">Sản phẩm</strong>
+                    <span th:text="' x ' + ${item.quantity}"> x 1</span>
+                </div>
+                <strong th:text="${#numbers.formatDecimal(item.subtotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+            </div>
+            <div class="customer-order-total">
+                <span>Tổng cộng</span>
+                <strong th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+            </div>
+        </section>
+
+        <div class="customer-order-detail-actions">
+            <a th:if="${order.paymentMethod == 'BANKING' && order.paymentStatus != 'PAID' && order.paymentStatus != 'REFUNDED' && order.status != null && order.status.name() != 'CANCELLED'}"
+               th:href="@{/checkout/qr/{orderCode}(orderCode=${order.orderCode})}"
+               class="hero-primary-btn">Thanh toán tiếp bằng QR</a>
+            <a th:href="@{/san-pham}" class="hero-secondary-btn">Tiếp tục mua sắm</a>
+        </div>
+    </div>
+</main>
+</html>

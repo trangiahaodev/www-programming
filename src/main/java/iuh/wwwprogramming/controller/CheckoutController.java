@@ -3,6 +3,8 @@ package iuh.wwwprogramming.controller;
 import iuh.wwwprogramming.dto.CartDTO;
 import iuh.wwwprogramming.dto.CheckoutRequestDTO;
 import iuh.wwwprogramming.dto.OrderResponseDTO;
+import iuh.wwwprogramming.entity.OrderStatus;
+import iuh.wwwprogramming.exception.OrderNotFoundException;
 import iuh.wwwprogramming.repository.UserRepository;
 import iuh.wwwprogramming.service.CartService;
 import iuh.wwwprogramming.service.OrderService;
@@ -10,7 +12,6 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -22,7 +23,7 @@ import java.math.RoundingMode;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
-import java.util.Arrays;
+import java.time.ZoneId;
 import java.util.Objects;
 
 @Controller
@@ -33,7 +34,6 @@ public class CheckoutController {
     private final CartService cartService;
     private final OrderService orderService;
     private final UserRepository userRepository;
-    private final Environment environment;
 
     @Value("${app.payment.bank-code:}")
     private String bankCode;
@@ -43,9 +43,6 @@ public class CheckoutController {
 
     @Value("${app.payment.account-name:}")
     private String accountName;
-
-    @Value("${app.payment.test-mode:false}")
-    private boolean paymentTestMode;
 
     @GetMapping
     public String showCheckoutForm(Principal principal, HttpSession session, Model model, RedirectAttributes redirectAttributes) {
@@ -115,19 +112,30 @@ public class CheckoutController {
 
     @GetMapping("/qr/{orderCode}")
     public String showQrPayment(@PathVariable("orderCode") String orderCode,
+                                Principal principal,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
         OrderResponseDTO order;
         try {
-            order = orderService.getOrderByCode(orderCode);
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy thông tin đơn hàng!");
-            return "redirect:/cart";
+            order = orderService.getCustomerOrderByCode(principal.getName(), orderCode);
+        } catch (OrderNotFoundException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/orders";
         }
 
         if ("PAID".equalsIgnoreCase(order.getPaymentStatus())
                 || !"BANKING".equalsIgnoreCase(order.getPaymentMethod())) {
             return "redirect:/checkout/success?orderCode=" + order.getOrderCode();
+        }
+        if (order.getStatus() == null
+                || order.getStatus() == OrderStatus.CANCELLED
+                || "REFUNDED".equalsIgnoreCase(order.getPaymentStatus())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Đơn hàng này không thể tiếp tục thanh toán.");
+            return "redirect:/orders/" + order.getOrderCode();
+        }
+        if (order.getCreatedAt() == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không xác định được thời gian đặt hàng để thanh toán.");
+            return "redirect:/orders/" + order.getOrderCode();
         }
 
         BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
@@ -137,9 +145,12 @@ public class CheckoutController {
         model.addAttribute("bankId", bankCode);
         model.addAttribute("accountNo", accountNumber);
         model.addAttribute("accountName", accountName);
-        model.addAttribute("amountNumber", amountStr);
         model.addAttribute("qrImageUrl", buildVietQrUrl(amountStr, order.getOrderCode()));
-        model.addAttribute("isDevMode", isDevEnvironment());
+        model.addAttribute("qrExpiresAtMillis", order.getCreatedAt()
+                .plus(OrderService.QR_PAYMENT_WINDOW)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli());
         return "checkout/checkout-qr";
     }
 
@@ -158,32 +169,16 @@ public class CheckoutController {
         );
     }
 
-    private boolean isDevEnvironment() {
-        if (!paymentTestMode) {
-            return false;
-        }
-        String[] activeProfiles = environment.getActiveProfiles();
-        if (activeProfiles.length == 0) {
-            return true;
-        }
-        boolean isProd = Arrays.stream(activeProfiles)
-                .anyMatch(p -> "prod".equalsIgnoreCase(p) || "production".equalsIgnoreCase(p));
-        if (isProd) {
-            return false;
-        }
-        return Arrays.stream(activeProfiles)
-                .anyMatch(p -> "dev".equalsIgnoreCase(p) || "local".equalsIgnoreCase(p) || "default".equalsIgnoreCase(p));
-    }
-
     @GetMapping("/success")
     public String orderSuccess(@RequestParam(value = "orderCode", required = false) String paramCode,
+                               Principal principal,
                                Model model) {
         if (!model.containsAttribute("order")) {
             if (paramCode != null && !paramCode.isBlank()) {
                 try {
-                    OrderResponseDTO order = orderService.getOrderByCode(paramCode);
+                    OrderResponseDTO order = orderService.getCustomerOrderByCode(principal.getName(), paramCode);
                     model.addAttribute("order", order);
-                } catch (IllegalArgumentException e) {
+                } catch (OrderNotFoundException e) {
                     model.addAttribute("errorMessage", "Không tìm thấy thông tin đơn hàng!");
                 }
             }

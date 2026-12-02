@@ -78,6 +78,9 @@ public class PaymentWebhookController {
         }
 
         try {
+            if (orderService.expireQrOrderIfDue(orderCode)) {
+                return error(HttpStatus.UNPROCESSABLE_ENTITY, "Đơn hàng đã hết thời gian thanh toán và bị hủy.");
+            }
             orderService.markOrderAsPaid(orderCode, amount);
             return ResponseEntity.ok(Map.of("success", true));
         } catch (IllegalArgumentException e) {

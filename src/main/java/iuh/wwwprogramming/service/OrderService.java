@@ -14,8 +14,10 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.time.LocalDate;
 import java.math.BigDecimal;
+import java.time.Duration;
 
 public interface OrderService {
+    Duration QR_PAYMENT_WINDOW = Duration.ofMinutes(15);
 
     // =========================================================================
     // 1. NHÓM HÀM CHO ADMIN (Quản lý, thống kê và cập nhật đơn hàng)
@@ -51,4 +53,14 @@ public interface OrderService {
     OrderResponseDTO placeOrder(HttpSession session, String userEmail, CheckoutRequestDTO request);
 
     OrderResponseDTO getOrderByCode(String orderCode);
+
+    List<OrderResponseDTO> getCustomerOrders(String userEmail);
+
+    OrderResponseDTO getCustomerOrderByCode(String userEmail, String orderCode);
+
+    int cancelExpiredQrOrders();
+
+    boolean expireQrOrderIfDue(String orderCode);
+
+    long getUnpaidQrOrderCount(String userEmail);
 }

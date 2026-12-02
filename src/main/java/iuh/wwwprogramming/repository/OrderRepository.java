@@ -178,6 +178,46 @@ public interface OrderRepository extends JpaRepository<Order, String> {
     @Query("SELECT o FROM Order o WHERE o.user.email = :email AND (o.isDeleted = false OR o.isDeleted IS NULL) ORDER BY o.createdAt DESC")
     List<Order> findByUserEmailOrderByCreatedAtDesc(@Param("email") String email);
 
+    @Query("""
+            SELECT DISTINCT o
+            FROM Order o
+            LEFT JOIN FETCH o.items
+            WHERE o.orderCode = :orderCode
+              AND o.user.email = :email
+              AND (o.isDeleted = false OR o.isDeleted IS NULL)
+            """)
+    Optional<Order> findWithDetailsByOrderCodeAndUserEmail(
+            @Param("orderCode") String orderCode,
+            @Param("email") String email
+    );
+
+    @Query("""
+            SELECT DISTINCT o
+            FROM Order o
+            LEFT JOIN FETCH o.items
+            WHERE o.status = iuh.wwwprogramming.entity.OrderStatus.PENDING
+              AND UPPER(o.paymentMethod) = 'BANKING'
+              AND UPPER(o.paymentStatus) = 'UNPAID'
+              AND o.createdAt <= :expiredBefore
+              AND (o.isDeleted = false OR o.isDeleted IS NULL)
+            """)
+    List<Order> findExpiredUnpaidBankingOrders(@Param("expiredBefore") LocalDateTime expiredBefore);
+
+    @Query("""
+            SELECT COUNT(o)
+            FROM Order o
+            WHERE o.user.email = :email
+              AND o.status = iuh.wwwprogramming.entity.OrderStatus.PENDING
+              AND UPPER(o.paymentMethod) = 'BANKING'
+              AND UPPER(o.paymentStatus) = 'UNPAID'
+              AND o.createdAt > :createdAfter
+              AND (o.isDeleted = false OR o.isDeleted IS NULL)
+            """)
+    long countUnpaidQrOrdersByUserEmail(
+            @Param("email") String email,
+            @Param("createdAfter") LocalDateTime createdAfter
+    );
+
     // TỪ NHÁNH AUTH-LOGIN: Kiểm tra User có đơn hàng không để xử lý ràng buộc khi xóa tài khoản
     boolean existsByUserId(String userId);
 
