@@ -21,7 +21,7 @@
         <div class="qr-pay-card"
              id="qrPaymentCard"
              th:data-order-code="${order.orderCode}"
-             th:data-amount="${amountNumber}">
+             th:data-expires-at="${qrExpiresAtMillis}">
 
             <!-- Header -->
             <div class="qr-pay-header">
@@ -47,7 +47,7 @@
 
             <!-- Expired Warning (Hidden until countdown reaches 00:00) -->
             <div id="qrExpiredAlert" class="alert alert-danger" role="alert" style="display: none; margin-bottom: 16px;">
-                Phiên thanh toán QR đã hết hạn (15 phút). Nếu bạn đã chuyển khoản thành công, vui lòng bấm "Kiểm tra lại trạng thái" hoặc liên hệ hỗ trợ PinkyCloud.
+                Đã hết 15 phút kể từ lúc đặt hàng và đơn hàng đã được hủy. Nếu bạn đã chuyển khoản thành công, vui lòng liên hệ hỗ trợ PinkyCloud.
             </div>
 
             <!-- VietQR Image -->
@@ -116,19 +116,18 @@
 
             <!-- Actions -->
             <div class="qr-pay-actions">
-                <button th:if="${isDevMode}"
-                        type="button"
-                        id="simulatePaymentBtn"
-                        class="qr-dev-simulate-btn">
-                    Giả lập đã chuyển khoản
-                </button>
-
                 <button type="button"
                         id="manualRecheckBtn"
                         class="hero-secondary-btn"
                         style="width: 100%; justify-content: center;">
                     Kiểm tra lại trạng thái
                 </button>
+
+                <a th:href="@{/orders/{orderCode}(orderCode=${order.orderCode})}"
+                   class="hero-secondary-btn"
+                   style="width: 100%; justify-content: center;">
+                    Xem chi tiết đơn hàng
+                </a>
 
                 <a th:href="@{/san-pham}"
                    class="hero-secondary-btn"
@@ -145,10 +144,8 @@
             if (!cardEl) return;
 
             const orderCode = cardEl.getAttribute('data-order-code') || '';
-            const amountValue = Number(cardEl.getAttribute('data-amount') || '0');
             const successUrl = '/checkout/success?orderCode=' + encodeURIComponent(orderCode);
             const statusEndpoint = '/api/payment/status/' + encodeURIComponent(orderCode);
-            const webhookEndpoint = '/api/payment/webhook';
 
             const qrImg = document.getElementById('qrCodeImage');
             const qrFallback = document.getElementById('qrImageFallbackNote');
@@ -211,21 +208,7 @@
                 });
             }
 
-            // 15-minute Countdown Timer (persisted per orderCode in sessionStorage)
-            const COUNTDOWN_SECONDS = 15 * 60;
-            const storageKey = 'pinky_qr_deadline_' + orderCode;
-            let deadlineMs = 0;
-            try {
-                const saved = sessionStorage.getItem(storageKey);
-                if (saved && !Number.isNaN(Number(saved))) {
-                    deadlineMs = Number(saved);
-                } else {
-                    deadlineMs = Date.now() + COUNTDOWN_SECONDS * 1000;
-                    sessionStorage.setItem(storageKey, String(deadlineMs));
-                }
-            } catch (e) {
-                deadlineMs = Date.now() + COUNTDOWN_SECONDS * 1000;
-            }
+            const deadlineMs = Number(cardEl.getAttribute('data-expires-at'));
 
             const timerTextEl = document.getElementById('qrCountdownTimer');
             const countdownBoxEl = document.getElementById('qrCountdownBox');
@@ -280,7 +263,9 @@
             }
 
             updateCountdown();
-            countdownIntervalId = setInterval(updateCountdown, 1000);
+            if (!isExpired) {
+                countdownIntervalId = setInterval(updateCountdown, 1000);
+            }
 
             // Polling GET /api/payment/status/{orderCode} every 3 seconds
             async function pollPaymentStatus(isManual = false) {
@@ -305,11 +290,6 @@
                         isPaidRedirecting = true;
                         if (pollingIntervalId) clearInterval(pollingIntervalId);
                         if (countdownIntervalId) clearInterval(countdownIntervalId);
-                        try {
-                            sessionStorage.removeItem(storageKey);
-                        } catch (e) {
-                            // Ignore storage cleanup error
-                        }
                         if (statusPillEl) {
                             statusPillEl.classList.remove('qr-status-pill--expired');
                             statusPillEl.classList.add('qr-status-pill--paid');
@@ -335,60 +315,6 @@
             if (manualRecheckBtn) {
                 manualRecheckBtn.addEventListener('click', function () {
                     pollPaymentStatus(true);
-                });
-            }
-
-            // Dev-only simulated webhook payment
-            const simulateBtn = document.getElementById('simulatePaymentBtn');
-            if (simulateBtn) {
-                simulateBtn.addEventListener('click', async function () {
-                    if (isPaidRedirecting) return;
-                    const originalText = simulateBtn.textContent;
-                    simulateBtn.disabled = true;
-                    simulateBtn.textContent = 'Đang gửi giả lập...';
-
-                    try {
-                        const payload = {
-                            gateway: 'MBBank',
-                            transferType: 'in',
-                            transferAmount: amountValue,
-                            amount: amountValue,
-                            content: orderCode,
-                            description: 'Thanh toan don hang ' + orderCode,
-                            orderCode: orderCode,
-                            referenceCode: 'DEV-SIM-' + Date.now()
-                        };
-
-                        const response = await fetch(webhookEndpoint, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json'
-                            },
-                            credentials: 'include',
-                            body: JSON.stringify(payload)
-                        });
-
-                        if (response.ok) {
-                            if (typeof window.showToast === 'function') {
-                                window.showToast('Giả lập thành công', 'Đã gửi webhook thanh toán cho đơn ' + orderCode + '.', 'success');
-                            }
-                            await pollPaymentStatus(false);
-                        } else {
-                            if (typeof window.showToast === 'function') {
-                                window.showToast('Không thể giả lập', 'Webhook trả về mã lỗi HTTP ' + response.status + '.', 'error');
-                            }
-                        }
-                    } catch (err) {
-                        if (typeof window.showToast === 'function') {
-                            window.showToast('Lỗi kết nối', 'Không thể gọi API giả lập webhook thanh toán.', 'error');
-                        }
-                    } finally {
-                        if (!isPaidRedirecting) {
-                            simulateBtn.disabled = false;
-                            simulateBtn.textContent = originalText;
-                        }
-                    }
                 });
             }
         })();

@@ -32,8 +32,24 @@
                     <option value="week" th:selected="${period == 'week'}">Tuần này</option>
                     <option value="custom" th:selected="${period == 'custom'}">Tùy chỉnh khoảng ngày</option>
                 </select>
-                <input type="date" name="fromDate" th:value="${fromDate}" class="filter-date custom-date">
-                <input type="date" name="toDate" th:value="${toDate}" class="filter-date custom-date">
+                <input type="text"
+                       name="fromDate"
+                       th:value="${#temporals.format(fromDate, 'dd/MM/yyyy')}"
+                       class="filter-date custom-date"
+                       placeholder="dd/MM/yyyy"
+                       inputmode="numeric"
+                       autocomplete="off"
+                       aria-label="Từ ngày"
+                       data-datepicker="fromDate">
+                <input type="text"
+                       name="toDate"
+                       th:value="${#temporals.format(toDate, 'dd/MM/yyyy')}"
+                       class="filter-date custom-date"
+                       placeholder="dd/MM/yyyy"
+                       inputmode="numeric"
+                       autocomplete="off"
+                       aria-label="Đến ngày"
+                       data-datepicker="toDate">
                 <button type="submit" class="btn btn-primary">Áp dụng</button>
             </form>
         </div>

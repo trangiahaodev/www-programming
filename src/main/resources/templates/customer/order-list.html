@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/customer-layout :: layout(~{::main})}"
+      lang="vi">
+<main>
+    <div class="container pd-wrapper customer-orders">
+        <header class="customer-orders-header">
+            <div>
+                <h1>Đơn hàng của tôi</h1>
+                <p>Theo dõi trạng thái đơn hàng và tiếp tục thanh toán khi cần.</p>
+            </div>
+            <a th:href="@{/san-pham}" class="hero-secondary-btn">Tiếp tục mua sắm</a>
+        </header>
+
+        <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+        <div th:if="${#lists.isEmpty(orders)}" class="customer-orders-empty">
+            <h2>Bạn chưa có đơn hàng nào</h2>
+            <p>Các đơn hàng đã đặt sẽ hiển thị tại đây.</p>
+            <a th:href="@{/san-pham}" class="hero-primary-btn">Khám phá sản phẩm</a>
+        </div>
+
+        <section th:unless="${#lists.isEmpty(orders)}" class="customer-order-list" aria-label="Danh sách đơn hàng">
+            <article th:each="order : ${orders}" class="customer-order-card">
+                <div class="customer-order-card-heading">
+                    <div>
+                        <a class="customer-order-code"
+                           th:href="@{/orders/{orderCode}(orderCode=${order.orderCode})}"
+                           th:text="'Đơn hàng #' + ${order.orderCode}">Đơn hàng #ORD26000001</a>
+                        <p th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm') : 'Ngày đặt chưa xác định'}">02/12/2026 10:30</p>
+                    </div>
+                    <span class="customer-order-status"
+                          th:text="${order.statusDisplay != null ? order.statusDisplay : 'Chưa xác định'}">Chờ xác nhận</span>
+                </div>
+
+                <div class="customer-order-summary">
+                    <span th:text="${order.totalItems != null ? order.totalItems : 0} + ' sản phẩm'">2 sản phẩm</span>
+                    <span th:text="${order.paymentStatus == 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}">Chưa thanh toán</span>
+                    <span th:text="${order.paymentMethod == 'BANKING' ? 'Phương thức: QR' : 'Phương thức: COD'}">Phương thức: COD</span>
+                    <strong th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">900,000 đ</strong>
+                </div>
+
+                <div class="customer-order-actions">
+                    <a th:href="@{/orders/{orderCode}(orderCode=${order.orderCode})}" class="hero-secondary-btn">Xem chi tiết</a>
+                    <a th:if="${order.paymentMethod == 'BANKING' && order.paymentStatus != 'PAID' && order.paymentStatus != 'REFUNDED' && order.status != null && order.status.name() != 'CANCELLED'}"
+                       th:href="@{/checkout/qr/{orderCode}(orderCode=${order.orderCode})}"
+                       class="hero-primary-btn">Thanh toán tiếp</a>
+                </div>
+            </article>
+        </section>
+    </div>
+</main>
+</html>

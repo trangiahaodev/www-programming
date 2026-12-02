@@ -3,6 +3,7 @@ package iuh.wwwprogramming;
 import iuh.wwwprogramming.config.SecurityConfig;
 import iuh.wwwprogramming.controller.AdminUserController;
 import iuh.wwwprogramming.security.ShopPrincipal;
+import iuh.wwwprogramming.service.OrderService;
 import iuh.wwwprogramming.service.UserService;
 import iuh.wwwprogramming.service.impl.ShopUserDetailsService;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserDeleteControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean UserService users;
+    @MockitoBean OrderService orders;
     @MockitoBean ShopUserDetailsService details;
     @Test void foreignKeyRaceIsHandledWithPrg() throws Exception {
         var principal=new ShopPrincipal("admin", "admin@example.test", "Admin", "hash", "ROLE_ADMIN", true);

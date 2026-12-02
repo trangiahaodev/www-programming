@@ -70,6 +70,17 @@
 
         <!-- Actions -->
         <div class="header-actions">
+            <a th:href="@{/orders}"
+               sec:authorize="hasRole('CUSTOMER')"
+               class="header-orders-btn"
+               aria-label="Xem đơn hàng của tôi"
+               title="Đơn hàng của tôi">
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                <span th:if="${unpaidQrOrderCount > 0}"
+                      class="header-orders-badge"
+                      th:text="${unpaidQrOrderCount > 99 ? '99+' : unpaidQrOrderCount}">1</span>
+            </a>
+
             <!-- ĐÃ SỬA LỖI: Đổi th:href="@{/san-pham}" thành "@{/cart}" -->
             <a th:href="@{/cart}" class="header-cart-btn" id="headerCartBtn" aria-label="Xem giỏ hàng của bạn" title="Giỏ hàng">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

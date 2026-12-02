@@ -2,6 +2,7 @@ package iuh.wwwprogramming.service.impl;
 
 import iuh.wwwprogramming.dto.OrderDetailResponseDTO;
 import iuh.wwwprogramming.dto.OrderFilterDTO;
+import iuh.wwwprogramming.dto.OrderResponseDTO;
 import iuh.wwwprogramming.dto.TopProductStatDTO;
 import iuh.wwwprogramming.entity.Order;
 import iuh.wwwprogramming.entity.OrderItem;
@@ -315,6 +316,141 @@ class OrderServiceImplTest {
         assertThatThrownBy(() -> orderService.getOrderDetailById(nonExistentId))
                 .isInstanceOf(OrderNotFoundException.class)
                 .hasMessageContaining("Đơn hàng yêu cầu không tồn tại");
+    }
+
+    @Test
+    void shouldReturnOnlyOrdersForRequestedCustomer() {
+        Order order = Order.builder()
+                .orderCode("ORD26000123")
+                .customerName("Khách hàng")
+                .customerPhone("0900000000")
+                .shippingAddress("Địa chỉ")
+                .paymentMethod("BANKING")
+                .paymentStatus("UNPAID")
+                .totalAmount(new BigDecimal("125000"))
+                .status(OrderStatus.PENDING)
+                .items(new ArrayList<>())
+                .build();
+        when(orderRepository.findByUserEmailOrderByCreatedAtDesc("customer@example.com"))
+                .thenReturn(List.of(order));
+
+        List<OrderResponseDTO> result = orderService.getCustomerOrders("customer@example.com");
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getOrderCode()).isEqualTo("ORD26000123");
+        assertThat(result.get(0).getPaymentStatus()).isEqualTo("UNPAID");
+        verify(orderRepository).findByUserEmailOrderByCreatedAtDesc("customer@example.com");
+    }
+
+    @Test
+    void shouldLoadCustomerOrderOnlyWhenOrderCodeAndEmailBelongTogether() {
+        Order order = Order.builder()
+                .orderCode("ORD26000124")
+                .customerName("Khách hàng")
+                .customerPhone("0900000000")
+                .shippingAddress("Địa chỉ")
+                .paymentMethod("BANKING")
+                .paymentStatus("UNPAID")
+                .totalAmount(new BigDecimal("125000"))
+                .status(OrderStatus.PENDING)
+                .items(new ArrayList<>())
+                .build();
+        when(orderRepository.findWithDetailsByOrderCodeAndUserEmail("ORD26000124", "customer@example.com"))
+                .thenReturn(Optional.of(order));
+
+        OrderResponseDTO result = orderService.getCustomerOrderByCode("customer@example.com", "ORD26000124");
+
+        assertThat(result.getOrderCode()).isEqualTo("ORD26000124");
+        verify(orderRepository).findWithDetailsByOrderCodeAndUserEmail("ORD26000124", "customer@example.com");
+    }
+
+    @Test
+    void shouldNotExposeOrderWhenItBelongsToAnotherCustomer() {
+        when(orderRepository.findWithDetailsByOrderCodeAndUserEmail("ORD26000125", "customer@example.com"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> orderService.getCustomerOrderByCode("customer@example.com", "ORD26000125"))
+                .isInstanceOf(OrderNotFoundException.class)
+                .hasMessageContaining("tài khoản của bạn");
+    }
+
+    @Test
+    void shouldCancelExpiredUnpaidBankingOrdersAndRestoreStock() {
+        Product product = Product.builder()
+                .id("expired-product")
+                .stockQuantity(4)
+                .soldCount(2)
+                .build();
+        Order order = Order.builder()
+                .id("expired-order")
+                .orderCode("ORD26000126")
+                .paymentMethod("BANKING")
+                .paymentStatus("UNPAID")
+                .status(OrderStatus.PENDING)
+                .createdAt(LocalDateTime.now().minusMinutes(16))
+                .items(new ArrayList<>())
+                .build();
+        order.setItems(new ArrayList<>(List.of(OrderItem.builder()
+                .id("expired-item")
+                .product(product)
+                .quantity(2)
+                .build())));
+        when(orderRepository.findExpiredUnpaidBankingOrders(any(LocalDateTime.class)))
+                .thenReturn(List.of(order));
+
+        int cancelledCount = orderService.cancelExpiredQrOrders();
+
+        assertThat(cancelledCount).isEqualTo(1);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(product.getStockQuantity()).isEqualTo(6);
+        assertThat(product.getSoldCount()).isZero();
+        verify(productRepository).save(product);
+        verify(orderRepository).save(order);
+    }
+
+    @Test
+    void shouldExpireQrOrderBeforeShowingItAgainAfterPaymentWindow() {
+        Product product = Product.builder()
+                .id("expired-detail-product")
+                .stockQuantity(1)
+                .soldCount(1)
+                .build();
+        Order order = Order.builder()
+                .orderCode("ORD26000127")
+                .paymentMethod("BANKING")
+                .paymentStatus("UNPAID")
+                .status(OrderStatus.PENDING)
+                .createdAt(LocalDateTime.now().minusMinutes(16))
+                .items(new ArrayList<>())
+                .build();
+        order.setItems(new ArrayList<>(List.of(OrderItem.builder()
+                .product(product)
+                .quantity(1)
+                .build())));
+        when(orderRepository.findWithDetailsByOrderCodeAndUserEmail("ORD26000127", "customer@example.com"))
+                .thenReturn(Optional.of(order));
+
+        OrderResponseDTO result = orderService.getCustomerOrderByCode("customer@example.com", "ORD26000127");
+
+        assertThat(result.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(product.getStockQuantity()).isEqualTo(2);
+        verify(orderRepository).save(order);
+    }
+
+    @Test
+    void shouldCountOnlyUnpaidQrOrdersWithinThePaymentWindow() {
+        when(orderRepository.countUnpaidQrOrdersByUserEmail(
+                org.mockito.ArgumentMatchers.eq("customer@example.com"),
+                any(LocalDateTime.class)
+        )).thenReturn(2L);
+
+        long count = orderService.getUnpaidQrOrderCount("customer@example.com");
+
+        assertThat(count).isEqualTo(2);
+        verify(orderRepository).countUnpaidQrOrdersByUserEmail(
+                org.mockito.ArgumentMatchers.eq("customer@example.com"),
+                any(LocalDateTime.class)
+        );
     }
 
     @Test

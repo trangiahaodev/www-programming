@@ -97,6 +97,12 @@
 
             <!-- Back to Shopping CTA -->
             <div style="text-align: center;">
+                <a th:if="${order != null}"
+                   th:href="@{/orders/{orderCode}(orderCode=${order.orderCode})}"
+                   class="hero-secondary-btn"
+                   style="margin-right: 8px;">
+                    Xem đơn hàng
+                </a>
                 <a th:href="@{/san-pham}" class="hero-primary-btn">
                     Tiếp Tục Mua Sắm
                 </a>
